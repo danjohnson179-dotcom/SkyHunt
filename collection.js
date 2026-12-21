@@ -45,7 +45,15 @@ function cardFromAircraft(a,meta={}){
  return{id:hex||registration||flight||`capture-${Date.now()}`,callsign:flight||registration||hex||"UNKNOWN",type:a.t||"Unknown",description:a.desc||"",registration:registration||"Unknown",hex:hex||"Unknown",altitude,speed:Number.isFinite(Number(a.gs))?`${Math.round(Number(a.gs))} kt`:"Not available",heading:Number.isFinite(Number(a.track))?`${Math.round(Number(a.track))}°`:"Not available",lat:Number.isFinite(Number(a.lat))?Number(a.lat):null,lon:Number.isFinite(Number(a.lon))?Number(a.lon):null,zone:meta.zone||a._zone||"Unknown area",source:meta.source||a._source||"Aviationstack",rarity:rarity.name,rarityClass:rarity.cls,firstSaved:new Date().toISOString(),discoveries:1};
 }
 function selectCollectionAircraft(a,meta={}){selectedCollectionAircraft=a||null;selectedCollectionMeta={...meta};return!!selectedCollectionAircraft}
+
+function requireCollectionAuth(){
+  if(window.SKYHUNT_AUTH&&typeof window.SKYHUNT_AUTH.requireAuth==="function"){
+    return window.SKYHUNT_AUTH.requireAuth("Collection");
+  }
+  return true;
+}
 function captureAircraft(a,meta={}){
+ if(!requireCollectionAuth())return false;
  const card=cardFromAircraft(a,meta);if(!card){collectionToast("No aircraft selected");return false}
  const items=readCollection(),id=String(card.id).toLowerCase(),hex=String(card.hex).toLowerCase();
  const match=items.find(x=>String(x.id||"").toLowerCase()===id||(hex!=="unknown"&&String(x.hex||"").toLowerCase()===hex));
@@ -54,6 +62,7 @@ function captureAircraft(a,meta={}){
  collectionToast(match?`Duplicate! ${card.callsign} is now ×${match.discoveries}`:`${card.callsign} added to Collection ✓`);return true;
 }
 function captureSelectedAircraft(){
+ if(!requireCollectionAuth())return false;
  const b=document.querySelector("#captureBtn");if(b){b.disabled=true;b.textContent="CAPTURING…"}
  const ok=captureAircraft(selectedCollectionAircraft,selectedCollectionMeta);
  if(b){b.disabled=false;b.classList.toggle("saved",ok);b.textContent=ok?"✓ ADDED TO COLLECTION":"CAPTURE FAILED — TAP TO RETRY"}return ok;
@@ -66,6 +75,7 @@ function renderCollection(){
  empty.style.display="none";grid.innerHTML=items.map(item=>{const rarity=collectionRarity(item.type,item.description||""),d=new Date(item.firstSaved||Date.now()),date=Number.isNaN(d.getTime())?"Unknown date":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});return`<article class="v2CollectCard ${collectionSafe(item.rarityClass||rarity.cls)}"><div class="foil"></div><div class="v2Rarity">${collectionSafe(item.rarity||rarity.name)}</div><div class="cardPlane">✈</div><div class="v2Call">${collectionSafe(item.callsign||"UNKNOWN")}</div><div class="v2Type">${collectionSafe(item.type||"Unknown")}</div><div class="v2Stats"><span>${collectionSafe(item.altitude||"Not available")}<small>CAPTURE ALT</small></span><span>${collectionSafe(item.speed||"Not available")}<small>SPEED</small></span></div><div class="v2Reg">${collectionSafe(item.registration||"Unknown")} · ${collectionSafe(item.hex||"Unknown")}</div><div class="v2Reg">Captured near ${collectionSafe(item.zone||"Unknown area")} · ${collectionSafe(date)}</div>${(Number(item.discoveries)||1)>1?`<div class="v2Dup">×${Number(item.discoveries)||1}</div>`:""}</article>`}).join("");
 }
 function clearCollection(){
+ if(!requireCollectionAuth())return;
  if(!confirm("Clear every aircraft from your Collection on this device?"))return;
 
  try{

@@ -2283,3 +2283,100 @@ button:focus-visible{
 }
 .authError.show{display:block;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
 .authSuccess.show{display:block;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.25);color:#86efac}
+
+/* ========== Landing gate (locked until sign-in) ========== */
+body.auth-gated .shell{visibility:hidden;pointer-events:none}
+body.auth-gated .landingGate{display:flex}
+body:not(.auth-gated) .landingGate{display:none}
+body:not(.auth-gated) .shell{visibility:visible;pointer-events:auto}
+
+.landingGate{
+  position:fixed;inset:0;z-index:8500;display:none;
+  align-items:center;justify-content:center;
+  padding:28px 20px;
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(24,49,57,.95) 0,transparent 42rem),
+    linear-gradient(180deg,#0c181f 0%,#0a141a 70%);
+  overflow:auto;
+}
+.landingInner{
+  width:min(640px,100%);
+  display:flex;flex-direction:column;gap:28px;
+}
+.landingBrand{
+  display:flex;align-items:center;gap:12px;
+}
+.landingMark{
+  width:48px;height:48px;border-radius:14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);
+}
+.landingBrand strong{
+  display:block;font:700 20px/1.1 system-ui,sans-serif;letter-spacing:.04em;color:#f0f3ed;
+}
+.landingBrand small{
+  display:block;margin-top:4px;font:600 9px/1 system-ui,sans-serif;letter-spacing:.15em;color:#a3b6b8;
+}
+.landingHero .landingEyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  margin:0 0 14px;font:650 11px/1 system-ui,sans-serif;letter-spacing:.12em;color:#8bd8c1;
+}
+.landingHero h1{
+  margin:0 0 14px;font:750 clamp(36px,7vw,56px)/1.05 system-ui,sans-serif;letter-spacing:-.03em;color:#f0f3ed;
+}
+.landingHero h1 .gradient{
+  background:linear-gradient(120deg,#b8ebc7,#8bd8c1 55%,#83b4c4);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.landingLead{
+  margin:0;max-width:34em;font:400 16px/1.55 system-ui,sans-serif;color:#a3b6b8;
+}
+.landingFeatures{
+  display:grid;gap:12px;
+}
+.landingFeature{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:14px 16px;border-radius:16px;
+  border:1px solid rgba(183,217,207,.14);
+  background:rgba(20,36,44,.55);
+}
+.lfIcon{
+  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(165,225,192,.1);border:1px solid rgba(165,225,192,.18);
+  font-size:16px;flex:none;
+}
+.landingFeature strong{
+  display:block;margin:0 0 3px;font:650 14px/1.25 system-ui,sans-serif;color:#edf5f8;
+}
+.landingFeature span{
+  font:400 13px/1.4 system-ui,sans-serif;color:#8a9bb0;
+}
+.landingCtaBlock{
+  padding:20px 18px;border-radius:20px;
+  border:1px solid rgba(165,225,192,.2);
+  background:linear-gradient(135deg,rgba(23,50,59,.9),rgba(16,39,49,.95));
+  box-shadow:0 18px 50px rgba(0,0,0,.25);
+}
+.landingPlease{
+  margin:0 0 14px;font:600 15px/1.4 system-ui,sans-serif;color:#e8f2f0;
+}
+.landingActions{
+  display:flex;flex-wrap:wrap;gap:10px;
+}
+.landingPrimary{
+  appearance:none;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;
+  background:linear-gradient(135deg,#b8ebc7,#8bd8c1);color:#0d2929;
+  font:700 15px/1 system-ui,sans-serif;
+}
+.landingPrimary:hover{filter:brightness(1.06)}
+.landingSecondary{
+  appearance:none;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:13px 20px;cursor:pointer;
+  background:rgba(255,255,255,.05);color:#e8eef7;font:650 15px/1 system-ui,sans-serif;
+}
+.landingSecondary:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
+.landingNote{
+  margin:14px 0 0;font:400 12px/1.4 system-ui,sans-serif;color:#7a8f9a;
+}
+@media(max-width:520px){
+  .landingActions{flex-direction:column}
+  .landingPrimary,.landingSecondary{width:100%}
+}

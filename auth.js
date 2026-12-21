@@ -1,5 +1,6 @@
 /* SKYHUNT Auth — email/password + magic link via Supabase
    Exposes window.SKYHUNT_AUTH with helpers used by the UI.
+   Also controls the landing gate and feature locks.
 */
 (function () {
   const AUTH_UI_ID = "skyhuntAuthModal";
@@ -13,6 +14,7 @@
       try { fn(currentUser); } catch (_) {}
     });
     updateChrome();
+    updateGate();
   }
 
   function updateChrome() {
@@ -31,25 +33,56 @@
     }
   }
 
+  function updateGate() {
+    const gate = document.getElementById("landingGate");
+    if (currentUser) {
+      document.body.classList.remove("auth-gated");
+      if (gate) gate.setAttribute("aria-hidden", "true");
+    } else {
+      document.body.classList.add("auth-gated");
+      if (gate) gate.setAttribute("aria-hidden", "false");
+    }
+  }
+
+  /** Returns true if logged in; otherwise opens sign-in and returns false. */
+  function requireAuth(featureName) {
+    if (currentUser) return true;
+    openModal("signin");
+    const t = document.querySelector("#collectorToast");
+    if (t) {
+      t.textContent = featureName
+        ? "Sign in to use " + featureName
+        : "Sign in to continue";
+      t.classList.add("show");
+      clearTimeout(t._t);
+      t._t = setTimeout(function () { t.classList.remove("show"); }, 2500);
+    }
+    return false;
+  }
+
   async function init() {
-    // Load public config from our own API so keys never need to be hard-coded
     try {
       const res = await fetch("/api/config");
       const cfg = await res.json();
       if (!cfg.ok) {
         console.warn("[SKYHUNT Auth]", cfg.error || "Config unavailable");
+        ready = true;
+        notify();
         return;
       }
       window.__SKYHUNT_SUPABASE_URL = cfg.supabaseUrl;
       window.__SKYHUNT_SUPABASE_ANON_KEY = cfg.supabaseAnonKey;
     } catch (e) {
       console.warn("[SKYHUNT Auth] Could not load /api/config", e);
+      ready = true;
+      notify();
       return;
     }
 
-    // Now create the client (supabase-client.js must already be loaded)
     if (typeof window.supabase === "undefined" || !window.supabase.createClient) {
       console.warn("[SKYHUNT Auth] Supabase JS library not loaded");
+      ready = true;
+      notify();
       return;
     }
 
@@ -68,20 +101,19 @@
     );
     window.SKYHUNT_SUPABASE = supabase;
 
-    // Restore session
     const { data: { session } } = await supabase.auth.getSession();
     currentUser = session?.user ?? null;
     ready = true;
     notify();
 
-    // Keep UI in sync
     supabase.auth.onAuthStateChange((_event, session) => {
       currentUser = session?.user ?? null;
       notify();
     });
   }
 
-  function openModal(mode = "signin") {
+  function openModal(mode) {
+    mode = mode || "signin";
     const modal = document.getElementById(AUTH_UI_ID);
     const backdrop = document.getElementById("authBackdrop");
     if (!modal || !backdrop) return;
@@ -90,8 +122,7 @@
     backdrop.classList.add("open");
     document.getElementById("authError")?.classList.remove("show");
     document.getElementById("authSuccess")?.classList.remove("show");
-    // focus email
-    setTimeout(() => document.getElementById("authEmail")?.focus(), 50);
+    setTimeout(function () { document.getElementById("authEmail")?.focus(); }, 50);
   }
 
   function closeModal() {
@@ -117,14 +148,14 @@
 
   async function signUp(email, password) {
     if (!supabase) throw new Error("Auth not ready");
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({ email: email, password: password });
     if (error) throw error;
     return data;
   }
 
   async function signIn(email, password) {
     if (!supabase) throw new Error("Auth not ready");
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email, password: password });
     if (error) throw error;
     return data;
   }
@@ -132,10 +163,8 @@
   async function signInWithMagicLink(email) {
     if (!supabase) throw new Error("Auth not ready");
     const { data, error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: window.location.origin
-      }
+      email: email,
+      options: { emailRedirectTo: window.location.origin }
     });
     if (error) throw error;
     return data;
@@ -151,33 +180,33 @@
   function onAuthChange(fn) {
     listeners.add(fn);
     if (ready) fn(currentUser);
-    return () => listeners.delete(fn);
+    return function () { listeners.delete(fn); };
   }
 
-  // Wire UI once DOM is ready
   function wireUI() {
-    document.getElementById("authLoginBtn")?.addEventListener("click", () => openModal("signin"));
+    document.getElementById("authLoginBtn")?.addEventListener("click", function () { openModal("signin"); });
     document.getElementById("authCloseBtn")?.addEventListener("click", closeModal);
-    document.getElementById("authBackdrop")?.addEventListener("click", (e) => {
+    document.getElementById("authBackdrop")?.addEventListener("click", function (e) {
       if (e.target.id === "authBackdrop") closeModal();
     });
 
-    // Mode toggles
-    document.getElementById("authSwitchToSignUp")?.addEventListener("click", (e) => {
+    document.getElementById("landingSignInBtn")?.addEventListener("click", function () { openModal("signin"); });
+    document.getElementById("landingSignUpBtn")?.addEventListener("click", function () { openModal("signup"); });
+
+    document.getElementById("authSwitchToSignUp")?.addEventListener("click", function (e) {
       e.preventDefault();
       openModal("signup");
     });
-    document.getElementById("authSwitchToSignIn")?.addEventListener("click", (e) => {
+    document.getElementById("authSwitchToSignIn")?.addEventListener("click", function (e) {
       e.preventDefault();
       openModal("signin");
     });
-    document.getElementById("authSwitchToMagic")?.addEventListener("click", (e) => {
+    document.getElementById("authSwitchToMagic")?.addEventListener("click", function (e) {
       e.preventDefault();
       openModal("magic");
     });
 
-    // Forms
-    document.getElementById("authSignInForm")?.addEventListener("submit", async (e) => {
+    document.getElementById("authSignInForm")?.addEventListener("submit", async function (e) {
       e.preventDefault();
       const email = document.getElementById("authEmail")?.value?.trim();
       const password = document.getElementById("authPassword")?.value;
@@ -190,15 +219,16 @@
       }
     });
 
-    document.getElementById("authSignUpForm")?.addEventListener("submit", async (e) => {
+    document.getElementById("authSignUpForm")?.addEventListener("submit", async function (e) {
       e.preventDefault();
       const email = document.getElementById("authEmail")?.value?.trim();
       const password = document.getElementById("authPassword")?.value;
       if (!email || !password) return showError("Email and password required.");
       if (password.length < 6) return showError("Password must be at least 6 characters.");
       try {
-        const { user } = await signUp(email, password);
-        if (user?.identities?.length === 0) {
+        const result = await signUp(email, password);
+        const user = result.user;
+        if (user && user.identities && user.identities.length === 0) {
           showError("An account with this email already exists.");
         } else {
           showSuccess("Check your email to confirm your account, then sign in.");
@@ -208,7 +238,7 @@
       }
     });
 
-    document.getElementById("authMagicForm")?.addEventListener("submit", async (e) => {
+    document.getElementById("authMagicForm")?.addEventListener("submit", async function (e) {
       e.preventDefault();
       const email = document.getElementById("authEmail")?.value?.trim();
       if (!email) return showError("Email required.");
@@ -220,28 +250,27 @@
       }
     });
 
-    document.getElementById("authSignOutBtn")?.addEventListener("click", async () => {
+    document.getElementById("authSignOutBtn")?.addEventListener("click", async function () {
       await signOut();
     });
   }
 
-  // Public API
   window.SKYHUNT_AUTH = {
-    init,
-    openModal,
-    closeModal,
-    signUp,
-    signIn,
-    signInWithMagicLink,
-    signOut,
-    onAuthChange,
-    getUser: () => currentUser,
-    isReady: () => ready
+    init: init,
+    openModal: openModal,
+    closeModal: closeModal,
+    signUp: signUp,
+    signIn: signIn,
+    signInWithMagicLink: signInWithMagicLink,
+    signOut: signOut,
+    onAuthChange: onAuthChange,
+    requireAuth: requireAuth,
+    getUser: function () { return currentUser; },
+    isReady: function () { return ready; }
   };
 
-  // Boot
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", function () {
       wireUI();
       init();
     });

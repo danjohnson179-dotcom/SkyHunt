@@ -39,7 +39,16 @@ const labsSkyLens=$("#labsSkyLens");
 const labsAiFinder=$("#labsAiFinder");
 const collectionFlightIdCard=$("#collectionFlightIdCard");
 
+function requireLogin(feature){
+  if(window.SKYHUNT_AUTH && typeof window.SKYHUNT_AUTH.requireAuth==="function"){
+    return window.SKYHUNT_AUTH.requireAuth(feature);
+  }
+  // Auth not loaded — allow (dev fallback)
+  return true;
+}
+
 function openLabs(){
+  if(!requireLogin("Labs")) return;
   if(!labsBackdrop)return;
   labsBackdrop.classList.add("show");
   labsBackdrop.setAttribute("aria-hidden","false");
@@ -53,9 +62,20 @@ function closeLabs(){
 if(labsNavBtn)labsNavBtn.addEventListener("click",openLabs);
 if(labsClose)labsClose.addEventListener("click",closeLabs);
 if(labsBackdrop)labsBackdrop.addEventListener("click",e=>{if(e.target===labsBackdrop)closeLabs()});
-if(labsSkyLens)labsSkyLens.addEventListener("click",()=>{closeLabs();openSkyLens()});
-if(labsAiFinder)labsAiFinder.addEventListener("click",()=>{closeLabs();openAiFinder()});
-if(collectionFlightIdCard)collectionFlightIdCard.addEventListener("click",()=>showV2View("passport"));
+if(labsSkyLens)labsSkyLens.addEventListener("click",()=>{
+  if(!requireLogin("Sky Lens")) return;
+  closeLabs();
+  openSkyLens();
+});
+if(labsAiFinder)labsAiFinder.addEventListener("click",()=>{
+  if(!requireLogin("AI Finder")) return;
+  closeLabs();
+  openAiFinder();
+});
+if(collectionFlightIdCard)collectionFlightIdCard.addEventListener("click",()=>{
+  if(!requireLogin("Flight ID")) return;
+  showV2View("passport");
+});
 
 const heroNearby=$("#heroNearbyBtn");
 if(heroNearby)heroNearby.addEventListener("click",()=>showV2View("nearby"));
@@ -72,6 +92,8 @@ document.addEventListener("click",event=>{
   if(!target)return;
 
   if(target.matches('.bottomNav button[data-view="collection"]')){
+    if(!requireLogin("Collection")) return;
+
     event.preventDefault();
 
     const home=document.querySelector("#homeView");
