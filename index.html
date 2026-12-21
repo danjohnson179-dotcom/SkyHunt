@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="theme.css?v=daylight-3">
+<link rel="stylesheet" href="polish.css?v=1">
+<link rel="stylesheet" href="customer.css?v=1">
+<link rel="stylesheet" href="studio.css?v=1">
 <link rel="icon" type="image/svg+xml" href="brand-mark.svg">
 
 <style id="diagnostics-footer-link-style">
@@ -91,7 +94,7 @@
 </header>
 
 <section class="view activeView" id="homeView">
-  <div class="heroV2"><div class="heroGrid"><div class="heroCopy"><div class="eyebrow"><span class="livePulse"></span> AIRCRAFT DISCOVERY</div><h1>Explore the<br><span class="gradient">living sky.</span></h1><p>Discover flights, explore the radar and build your own aircraft collection.</p><a class="heroCta" href="#spinBtn"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2 8 8 5v2l-8-3-.5 5 3 2v1L12 21l-4.5 1v-1l3-2L10 14l-8 3v-2l8-5z"/></svg> Start discovering <svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div><div class="heroRadar" role="img" aria-label="Illustrated globe with a flight path"></div></div></div><div class="exploreHeading"><div><span class="sectionKicker">EXPLORE</span><h2>Choose your view</h2></div><span class="exploreNote">Your aircraft discovery toolkit</span></div><div class="modeGrid">
+  <div class="heroV2"><div class="heroGrid"><div class="heroCopy"><div class="eyebrow"><span class="livePulse"></span> AIRCRAFT DISCOVERY</div><h1>Explore the<br><span class="gradient">living sky.</span></h1><p>Discover flights, explore the radar and build your own aircraft collection.</p><a class="heroCta" href="#spinBtn"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2 8 8 5v2l-8-3-.5 5 3 2v1L12 21l-4.5 1v-1l3-2L10 14l-8 3v-2l8-5z"/></svg> Hunt an aircraft <svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div><div class="heroRadar" role="img" aria-label="Illustrated globe with a flight path"></div></div></div><div class="exploreHeading"><div><span class="sectionKicker">FLIGHT TOOLS</span><h2>Explore the sky</h2></div><span class="exploreNote">Choose how you want to discover</span></div><div class="modeGrid">
     <button class="mode primary" id="heroSpinMode">
       <div class="modeIcon"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2 8 8 5v2l-8-3-.5 5 3 2v1L12 21l-4.5 1v-1l3-2L10 14l-8 3v-2l8-5z"/></svg></div><h3>Discover</h3><p>Start with a random real aircraft somewhere on Earth.</p><span class="go">→</span>
     </button>
@@ -144,6 +147,14 @@
     </div>
 
     <div class="source">Flight data: Aviationstack</div>
+  </section>
+  <section class="homeMore" aria-labelledby="homeMoreTitle">
+    <div class="exploreHeading"><div><span class="sectionKicker">YOUR WORKSPACE</span><h2 id="homeMoreTitle">Beyond the radar</h2></div></div>
+    <div class="homeMoreGrid">
+      <button type="button" class="homeShortcut" data-shortcut="news"><span class="shortcutIcon" aria-hidden="true">▤</span><span><strong>Skywire news</strong><small>Read the latest aviation stories.</small></span><span aria-hidden="true">→</span></button>
+      <button type="button" class="homeShortcut" data-shortcut="collection"><span class="shortcutIcon" aria-hidden="true">▣</span><span><strong>Collection</strong><small>Revisit your saved aircraft and Flight ID.</small></span><span aria-hidden="true">→</span></button>
+      <button type="button" class="homeShortcut" data-shortcut="labs"><span class="shortcutIcon" aria-hidden="true">✦</span><span><strong>SkyHunt Labs</strong><small>Explore Sky Lens and AI Finder.</small></span><span aria-hidden="true">→</span></button>
+    </div>
   </section>
 </section>
 
@@ -636,5 +647,6 @@
 <script src="legal.js?v=aviationstack-1"></script>
 <script src="app.js?v=authgate-1"></script>
 <script src="auth.js?v=profile-1"></script>
+<script src="studio.js?v=1"></script>
 </body>
 </html>
