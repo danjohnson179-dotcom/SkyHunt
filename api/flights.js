@@ -1,56 +1,31 @@
-// SKYHUNT — Aviationstack flight API
+// Aviationstack flight data for the SKYHUNT maps and cards.
 
-const API_URL =
-  "https://api.apilayer.net/aviationstack/v1/flights";
+const API_URL = "https://api.apilayer.net/aviationstack/v1/flights";
 
+const snapshots = new Map();
+const requests = new Map();
 const TTL = 120000;
-
-let snapshot = null;
-let expires = 0;
-let pending = null;
 
 function providerError(body, status) {
   const code = body?.error?.code;
 
   const messages = {
-    invalid_access_key:
-      "Aviationstack: invalid API key.",
-    missing_access_key:
-      "Aviationstack: API key missing.",
-    inactive_user:
-      "Aviationstack: account is inactive.",
-    usage_limit_reached:
-      "Aviationstack: monthly request limit reached.",
-    rate_limit_reached:
-      "Aviationstack: request rate limit reached.",
-    function_access_restricted:
-      "Aviationstack: request not included in your plan.",
-    validation_error:
-      "Aviationstack: invalid request parameters."
+    invalid_access_key: "Aviationstack: invalid API key. Check the key in Vercel.",
+    usage_limit_reached: "Aviationstack: monthly request limit reached.",
+    function_access_restricted: "Aviationstack: this request is not included in your plan.",
+    https_access_restricted: "Aviationstack: HTTPS access is unavailable for this key.",
+    validation_error: "Aviationstack: the flight request parameters were rejected."
   };
 
-  if (messages[code]) {
-    return new Error(messages[code]);
-  }
-
-  if (status === 401) {
-    return new Error(
-      "Aviationstack: API key rejected."
-    );
-  }
-
-  if (status === 429) {
-    return new Error(
-      "Aviationstack: request limit reached."
-    );
-  }
-
   return new Error(
-    "Aviationstack request failed (HTTP " + status + ")."
+    messages[code] ||
+    (status === 429
+      ? "Aviationstack: request limit reached."
+      : "Aviationstack request failed (HTTP " + status + ").")
   );
 }
 
-async function fetchFlights(key, parameters = {}) {
+async function fetchFlights(key, parameters) {
   const url = new URL(API_URL);
 
   url.searchParams.set("access_key", key);
@@ -72,52 +47,49 @@ async function fetchFlights(key, parameters = {}) {
   return body;
 }
 
-async function getFlights(key) {
-  if (snapshot && Date.now() < expires) {
-    return snapshot;
+async function getPage(key, page) {
+  const cached = snapshots.get(page);
+
+  if (cached && Date.now() < cached.expires) {
+    return cached.data;
   }
 
-  if (pending) {
-    return pending;
+  if (requests.has(page)) {
+    return requests.get(page);
   }
 
-  pending = (async () => {
-    const rows = [];
+  const request = (async () => {
+    const body = await fetchFlights(key, {
+      flight_status: "active",
+      limit: 100,
+      offset: page * 100
+    });
 
-    for (let page = 0; page < 3; page++) {
-      const body = await fetchFlights(key, {
-        flight_status: "active",
-        limit: 100,
-        offset: page * 100
-      });
+    const raw = Array.isArray(body.data) ? body.data : [];
+    const total = number(body.pagination?.total);
 
-      const data = Array.isArray(body.data)
-        ? body.data
-        : [];
+    const data = {
+      aircraft: raw.map(normalize).filter(Boolean),
+      hasMore:
+        page < 2 &&
+        raw.length === 100 &&
+        (total === null || (page + 1) * 100 < total)
+    };
 
-      rows.push(...data.map(normalize).filter(Boolean));
+    snapshots.set(page, {
+      data,
+      expires: Date.now() + TTL
+    });
 
-      if (
-        data.length < 100 ||
-        (
-          body.pagination &&
-          (page + 1) * 100 >= body.pagination.total
-        )
-      ) {
-        break;
-      }
-    }
-
-    snapshot = rows;
-    expires = Date.now() + TTL;
-
-    return rows;
+    return data;
   })();
 
+  requests.set(page, request);
+
   try {
-    return await pending;
+    return await request;
   } finally {
-    pending = null;
+    requests.delete(page);
   }
 }
 
@@ -131,17 +103,13 @@ function number(value) {
   }
 
   const n = Number(value);
-
   return Number.isFinite(n) ? n : null;
 }
 
 function normalize(row) {
-  if (!row || !row.live) {
-    return null;
-  }
+  if (!row || !row.live) return null;
 
   const live = row.live;
-
   const lat = number(live.latitude);
   const lon = number(live.longitude);
 
@@ -154,63 +122,37 @@ function normalize(row) {
     return null;
   }
 
-  const aircraft = row.aircraft || {};
-  const flight = row.flight || {};
+  const a = row.aircraft || {};
+  const f = row.flight || {};
 
   const altitude = number(live.altitude);
   const speed = number(live.speed_horizontal);
 
-  const departure =
-    row.departure?.iata ||
-    row.departure?.icao;
-
-  const arrival =
-    row.arrival?.iata ||
-    row.arrival?.icao;
+  const dep = row.departure?.iata || row.departure?.icao;
+  const arr = row.arrival?.iata || row.arrival?.icao;
 
   return {
-    hex: String(
-      aircraft.icao24 || ""
-    ).toLowerCase(),
-
-    flight:
-      flight.icao || flight.iata || "",
-
-    flightIcao: flight.icao || "",
-    flightIata: flight.iata || "",
-
-    r: aircraft.registration || "",
-    t: aircraft.icao || aircraft.iata || "",
-
-    desc:
-      departure && arrival
-        ? departure + " → " + arrival
-        : "",
-
+    hex: String(a.icao24 || "").toLowerCase(),
+    flight: f.icao || f.iata || "",
+    flightIcao: f.icao || "",
+    flightIata: f.iata || "",
+    r: a.registration || "",
+    t: a.icao || a.iata || "",
+    desc: dep && arr ? dep + " → " + arr : "",
     lat,
     lon,
-
     alt_baro: live.is_ground
       ? "ground"
       : altitude === null
         ? null
         : Math.round(altitude * 3.28084),
-
-    gs:
-      speed === null
-        ? null
-        : Math.round(speed * 0.539957),
-
+    gs: speed === null
+      ? null
+      : Math.round(speed * 0.539957),
     track: number(live.direction),
-
     updated: live.updated || null,
-
     id: String(
-      aircraft.icao24 ||
-      flight.icao ||
-      flight.iata ||
-      aircraft.registration ||
-      ""
+      a.icao24 || f.icao || f.iata || a.registration || ""
     ).toLowerCase()
   };
 }
@@ -223,11 +165,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const key = String(
-    process.env.AVIATIONSTACK_API_KEY || ""
-  ).trim();
-
-  if (!key) {
+  if (!process.env.AVIATIONSTACK_API_KEY) {
     return res.status(503).json({
       ok: false,
       error: "Aviationstack API key is not configured."
@@ -241,6 +179,7 @@ export default async function handler(req, res) {
         ? "flight_iata"
         : null;
 
+    // Individual aircraft follow requests.
     if (field) {
       const value = req.query[field];
 
@@ -254,16 +193,13 @@ export default async function handler(req, res) {
         });
       }
 
-      const body = await fetchFlights(key, {
-        [field]: value,
-        flight_status: "active"
-      });
-
-      const aircraft = (
-        Array.isArray(body.data)
-          ? body.data
-          : []
-      ).map(normalize).filter(Boolean);
+      const body = await fetchFlights(
+        process.env.AVIATIONSTACK_API_KEY,
+        {
+          [field]: value,
+          flight_status: "active"
+        }
+      );
 
       res.setHeader(
         "Cache-Control",
@@ -273,11 +209,26 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         source: "Aviationstack",
-        aircraft
+        aircraft: (Array.isArray(body.data) ? body.data : [])
+          .map(normalize)
+          .filter(Boolean)
       });
     }
 
-    const aircraft = await getFlights(key);
+    // Only request the page explicitly requested.
+    const page = Number(req.query?.page ?? 0);
+
+    if (!Number.isInteger(page) || page < 0 || page > 2) {
+      return res.status(400).json({
+        ok: false,
+        error: "Invalid page."
+      });
+    }
+
+    const { aircraft, hasMore } = await getPage(
+      process.env.AVIATIONSTACK_API_KEY,
+      page
+    );
 
     res.setHeader(
       "Cache-Control",
@@ -288,6 +239,8 @@ export default async function handler(req, res) {
       ok: true,
       source: "Aviationstack",
       aircraft,
+      page,
+      hasMore,
       updated: new Date().toISOString()
     });
 
