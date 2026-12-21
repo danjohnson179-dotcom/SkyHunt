@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKYHUNT · Flight diagnostics</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+body{max-width:760px;margin:40px auto;padding:20px}
+.diagnosticPanel{padding:24px;border:1px solid #aab8c5;border-radius:18px;background:#f4f8fc;color:#173140}
+.diagnosticPanel button{padding:12px 18px;border-radius:12px;cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="diagnosticPanel">
+<h1>Flight diagnostics</h1>
+<p>Check the Aviationstack connection and available position data. Each test may use API requests.</p>
+<button id="test">Test flight data</button>
+<pre id="output" role="status">Ready to test.</pre>
+<p><a href="index.html">Return to SKYHUNT</a></p>
+</main>
+<script>
+const button=document.querySelector("#test"),output=document.querySelector("#output");
+button.addEventListener("click",async()=>{
+  button.disabled=true;output.textContent="Checking flight data…";
+  try{
+    const response=await fetch("./api/flights");
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error||"Request failed.");
+    output.textContent="Connection successful.\nPositioned flights: "+data.aircraft.length;
+  }catch(error){output.textContent="Test failed. "+error.message}
+  finally{button.disabled=false}
+});
+</script>
+</body>
+</html>

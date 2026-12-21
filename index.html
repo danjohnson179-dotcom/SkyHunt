@@ -1,0 +1,524 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050609">
+<title>SKYHUNT v1.2 — Live Aircraft Discovery</title>
+<meta name="description" content="Discover, track and collect real aircraft flying now with SKYHUNT.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="styles.css">
+
+<style id="diagnostics-footer-link-style">
+.diagnosticsFooterLink{
+  color:inherit;
+  text-decoration:underline;
+  text-underline-offset:4px;
+  font:inherit;
+  opacity:.9;
+}
+</style>
+
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="brand">
+    <div class="brandMark">✦</div>
+    <div class="brandText"><strong>SKYHUNT</strong><small>LIVE AIRCRAFT DISCOVERY</small></div>
+    <span class="v2pill">v1.2</span>
+  </div>
+
+</header>
+
+<section class="view activeView" id="homeView">
+  <div class="heroV2">
+    <div class="heroGrid">
+      <div>
+        <div class="eyebrow"><span class="livePulse"></span> REAL AIRCRAFT · LIVE NOW</div>
+        <h1>Your live sky.<br><span class="gradient">Start here.</span></h1>
+        <p>Start from Home, then explore live radar, nearby aircraft, your collection and SKYHUNT Labs.</p>
+        <div class="heroMeta">
+          <span class="metaChip">NO ACCOUNT REQUIRED</span>
+          <span class="metaChip">AVIATIONSTACK</span>
+          <span class="metaChip">FLIGHT POSITIONS</span>
+          <span class="releaseReadyBadge">LIVE AIRCRAFT DISCOVERY</span>
+        </div>
+      </div>
+
+      <div class="heroRadar">
+        <span class="centreDot"></span>
+        <span class="blip a">✈</span><span class="blip b">✈</span><span class="blip c">✈</span><span class="blip d">✈</span>
+        <div class="heroRadarLabel">SKYHUNT RADAR · ACTIVE</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modeGrid">
+    <button class="mode primary" id="heroSpinMode">
+      <div class="modeIcon">✦</div><h3>Discover</h3><p>Start with a random real aircraft somewhere on Earth.</p><span class="go">→</span>
+    </button>
+    <button class="mode" id="heroWorldBtn">
+      <div class="modeIcon">◎</div><h3>Global Radar</h3><p>Explore live aircraft across sampled aviation hotspots.</p><span class="go">→</span>
+    </button>
+    <button class="mode" id="heroNearbyBtn">
+      <div class="modeIcon">⌖</div><h3>Nearby</h3><p>See real aircraft flying around your current location.</p><span class="go">→</span>
+    </button>
+  </div>
+
+  <section class="spinzone">
+    <button class="globe" id="spinBtn">
+      <span class="plane">✈️</span>
+      <strong>START HUNT</strong>
+      <small>REAL AIRCRAFT · LIVE DATA</small>
+    </button>
+    <div class="scan" id="scan">RADAR STANDING BY</div>
+    <div id="error"></div>
+  </section>
+
+  <section id="result">
+    <div class="heroCard">
+      <div class="top">
+        <div><div class="callsign" id="callsign">—</div><div class="ident" id="ident">Aircraft identity</div></div>
+        <div class="badge" id="airState">LIVE</div>
+      </div>
+      <div class="mainline"><div class="flag">✦</div><div><div class="where" id="where">Somewhere on Earth</div><div class="whereSub" id="whereSub">Live position</div></div></div>
+    </div>
+
+    <div class="grid">
+      <article class="card"><div class="label">ALTITUDE</div><div class="value" id="altitude">—</div><div class="small">Barometric altitude</div></article>
+      <article class="card"><div class="label">GROUND SPEED</div><div class="value" id="speed">—</div><div class="small">Reported in knots</div></article>
+      <article class="card"><div class="label">TRACK</div><div class="value" id="heading">—</div><div class="small">Heading angle</div></article>
+      <article class="card wide"><div class="label">AIRCRAFT TYPE</div><div class="value" id="type">—</div><div class="small" id="typeMore">Type code</div></article>
+      <article class="card wide"><div class="label">REGISTRATION / ICAO</div><div class="value" id="registration">—</div><div class="small" id="icao">ICAO identity</div></article>
+    </div>
+
+    <div class="actions">
+      <button class="action primary" id="spinAgain">✦ HUNT AGAIN</button>
+      <button class="action" id="showMapBtn">◎ FOLLOW LIVE</button>
+    </div>
+    <button class="saveCardBtn" id="captureBtn">＋ CAPTURE TO COLLECTION</button>
+
+    <div class="mapSection" id="mapSection">
+      <div class="mapHead"><div><div class="mapTitle">Live tracker</div><div class="small" id="mapSub">Following this aircraft live.</div></div><div class="trackStatus" id="trackStatus">● TRACKING</div></div>
+      <div id="liveMap"></div>
+      <div class="mapControls"><button class="trackBtn active" id="autoFollowBtn">◎ AUTO-FOLLOW ON</button><button class="trackBtn" id="centreBtn">⌖ CENTRE</button></div>
+      <div class="mapMeta" id="mapMeta">Waiting for next position…</div>
+    </div>
+
+    <div class="source">Flight data: Aviationstack</div>
+  </section>
+</section>
+
+<section class="view" id="worldView">
+  <div class="sectionHead">
+    <div>
+      <h2>Global Radar</h2>
+      <p>Explore available live aircraft positions on the map.</p>
+    </div>
+  </div>
+
+  <div class="worldIntro">
+    <div>
+      <strong>SKYHUNT global radar</strong>
+      <p>Explore available Aviationstack positions. Drag the map to explore and select an aircraft for details.</p>
+    </div>
+    <button class="worldScanPrimary" id="worldScanBtn">CHANGE AREA</button>
+  </div>
+
+  <div class="worldStatusBar">
+    <div class="worldStatusLeft">
+      <span class="radarDot" id="worldRadarDot"></span>
+      <span class="worldStatusText" id="worldStatus">LIVE MAP READY · LONDON</span>
+    </div>
+    <div class="worldCountChip"><span id="worldCount">AVIATIONSTACK</span> LIVE</div>
+  </div>
+
+  <div class="worldWrap">
+    <div id="worldMap" class="embeddedRadarHost">
+      <div id="worldRadarFrame" class="skyhuntRadarFrame" aria-label="Global aircraft map"></div>
+    </div>
+
+    <div class="worldTopHud">
+      <div class="worldTopLeft">
+        <div class="radarChip live"><span class="tinyDot"></span> LIVE RADAR</div>
+        <div class="radarChip"><strong id="worldHudCount">LIVE</strong> FEED</div>
+      </div>
+      <div class="worldTopRight">
+        <button class="radarAction" id="worldRecenterBtn">⌖ RESET</button>
+        <button class="radarAction primary" id="worldHudScanBtn">◎ CHANGE AREA</button>
+      </div>
+    </div>
+
+    <div class="worldBottomHud">
+      <div class="worldLegend">✈ INTERACTIVE LIVE MAP</div>
+      <div class="mapHint">Pan, zoom and select an aircraft to view its details.</div>
+    </div>
+
+    <div class="aircraftSheet" id="aircraftSheet">
+      <div class="sheetTop">
+        <div>
+          <div class="sheetCall" id="sheetCall">—</div>
+          <div class="sheetType" id="sheetType">Aircraft</div>
+        </div>
+        <button class="sheetClose" id="sheetClose">×</button>
+      </div>
+      <div class="sheetStats">
+        <div class="sheetStat"><b id="sheetAlt">—</b><span>ALTITUDE</span></div>
+        <div class="sheetStat"><b id="sheetSpeed">—</b><span>SPEED</span></div>
+        <div class="sheetStat"><b id="sheetReg">—</b><span>REGISTRATION</span></div>
+      </div>
+      <div class="sheetActions">
+        <button class="sheetBtn primary" id="sheetOpenBtn">OPEN TARGET</button>
+        <button class="sheetBtn" id="sheetCaptureBtn">＋ CAPTURE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="worldTip">
+    Flight positions supplied by Aviationstack. Coverage and update times vary. Not suitable for navigation.</div>
+</section>
+
+
+<section class="view" id="nearbyView">
+  <div class="sectionHead nearbyPageHead">
+    <div>
+      <div class="eyebrow"><span class="livePulse"></span> LOCAL SKY · LIVE FLIGHTS</div>
+      <h2>Nearby</h2>
+      <p>Find real aircraft flying around your current position.</p>
+    </div>
+  </div>
+
+  <div class="nearbyControlCard">
+    <div class="nearbyControlCopy">
+      <strong>Local radar</strong>
+      <p>Choose a range and scan for available Aviationstack flight positions around you.</p>
+    </div>
+
+    <div class="nearbyRadius" id="nearbyRadius">
+      <button data-radius="25">25 NM</button>
+      <button class="active" data-radius="50">50 NM</button>
+      <button data-radius="100">100 NM</button>
+    </div>
+
+    <button class="nearbyScanBtn" id="nearbyScanBtn">⌖ USE MY LOCATION & SCAN</button>
+
+    <div class="nearbyStatusRow">
+      <span class="radarDot" id="nearbyRadarDot"></span>
+      <span id="nearbyStatus">Ready to load your local live radar.</span>
+    </div>
+  </div>
+
+  <div class="nearbyStats">
+    <div class="nearbyStat"><b id="nearbyCount">LIVE</b><span>RADAR</span></div>
+    <div class="nearbyStat"><b id="nearbyClosest">—</b><span>CLOSEST</span></div>
+    <div class="nearbyStat"><b id="nearbyFeed">—</b><span>LIVE FEED</span></div>
+  </div>
+
+  <div class="nearbyMapCard">
+    <div id="nearbyMap" class="embeddedRadarHost">
+      <div id="nearbyRadarFrame" class="skyhuntRadarFrame" aria-label="Nearby aircraft map"></div>
+    </div>
+    <div class="nearbyMapHint">⌖ YOUR AREA · ✈ AVIATIONSTACK FLIGHTS</div>
+  </div>
+
+  <div class="nearbyResultsHead">
+    <div><h3>Aircraft near you</h3><p id="nearbyResultsSub">Run a scan to see nearby tracked aircraft.</p></div>
+    <button id="nearbyRefreshBtn" class="nearbyRefreshBtn" disabled>REFRESH</button>
+  </div>
+
+  <div class="nearbyResults" id="nearbyResults">
+    <div class="nearbyEmpty">
+      <div class="nearbyEmptyIcon">⌖</div>
+      <strong>Your local live radar is ready.</strong>
+      <span>Allow location access to centre the map and find nearby flights.</span>
+    </div>
+  </div>
+
+  <div class="nearbyPrivacy">Your browser uses your location to centre the map and filter flight positions. SKYHUNT does not intentionally save your coordinates to your Collection.</div>
+</section>
+
+
+<section class="view" id="newsView">
+  <div class="newsHero">
+    <div>
+      <div class="eyebrow"><span class="livePulse"></span> LIVE AVIATION COVERAGE</div>
+      <h2>Skywire.</h2>
+      <p>The latest aviation stories from publishers around the world, discovered through Google News RSS.</p>
+    </div>
+    <div class="newsPulseCard">
+      <span class="newsPulseDot"></span>
+      <strong id="newsHeroCount">—</strong>
+      <small>STORIES LOADED</small>
+    </div>
+  </div>
+
+  <div class="newsToolbar">
+    <div class="newsCategories" id="newsCategories">
+      <button class="active" data-news-category="latest">Latest</button>
+      <button data-news-category="airlines">Airlines</button>
+      <button data-news-category="airports">Airports</button>
+      <button data-news-category="aircraft">Aircraft</button>
+      <button data-news-category="safety">Safety</button>
+    </div>
+
+    <div class="newsActions">
+      <label class="newsSearch">
+        <span>⌕</span>
+        <input id="newsSearchInput" type="search" placeholder="Search aviation news…" autocomplete="off">
+      </label>
+      <button class="newsRefresh" id="newsRefreshBtn">↻ REFRESH</button>
+    </div>
+  </div>
+
+  <div class="newsStatusBar">
+    <div>
+      <span class="radarDot liveNow"></span>
+      <span id="newsStatus">Ready to load the latest aviation coverage.</span>
+    </div>
+    <span class="newsSourceBadge">GOOGLE NEWS RSS</span>
+  </div>
+
+  <div class="newsLead" id="newsLead"></div>
+  <div class="newsGrid" id="newsGrid"></div>
+
+  <div class="newsEmpty" id="newsEmpty" hidden>
+    <div class="newsEmptyIcon">◌</div>
+    <strong>No stories found.</strong>
+    <span>Try another category or search phrase.</span>
+  </div>
+
+  <div class="newsDisclosure">
+    SKYHUNT discovers aviation stories through Google News RSS and links to the original publisher. Headlines and imagery belong to their respective publishers. News results may be incomplete, duplicated or delayed.
+  </div>
+</section>
+
+<section class="view" id="collectionView">
+  <div class="sectionHead"><div><h2>Collection</h2><p>Your captured aircraft and Flight ID.</p></div></div>
+  <div class="collectionToolbar">
+  <div>
+    <strong>My Collection</strong>
+    <span>Every aircraft you capture appears here automatically.</span>
+  </div>
+  <button class="collectionFlightIdBtn" id="collectionFlightIdCard">◈ FLIGHT ID</button>
+</div>
+<div class="hangarSummary"><div class="summaryBox"><b id="collectionCardCount">0</b><span>CAPTURES</span></div><div class="summaryBox"><b id="collectionTypeCount">0</b><span>TYPES</span></div><div class="summaryBox"><b id="collectionRareCount">0</b><span>RARE+</span></div></div>
+  <div class="emptyV2" id="collectionEmpty">Nothing captured yet. Start a hunt and save your first live aircraft.</div>
+  <div class="v2HangarGrid" id="collectionGrid"></div>
+  <button class="saveCardBtn" id="clearCollection" style="background:rgba(255,255,255,.03);color:#ff84ba;border:1px solid var(--line);margin-top:15px">CLEAR COLLECTION</button>
+</section>
+
+<section class="view" id="passportView">
+  <div class="sectionHead"><div><h2>Flight ID</h2><p>Your SKYHUNT profile.</p></div></div>
+  <article class="passport">
+    <div class="passportLogo">✦</div>
+    <div class="passportLevel" id="passportLevel">LEVEL 1</div>
+    <h2 id="passportTitle">Passenger</h2>
+    <div class="passportStats"><div><b id="passportCaptures">0</b><span>CAPTURES</span></div><div><b id="passportTypes">0</b><span>TYPES</span></div><div><b id="passportRare">0</b><span>RARE+</span></div></div>
+    <div class="passportBar"><div class="passportFill" id="passportProgress"></div></div>
+    <div class="passportNext" id="passportNext">5 captures to next level</div>
+  </article>
+</section>
+
+<footer>
+  SKYHUNT • <button class="versionBtn" id="versionBtn">v1.2</button>
+  <div class="footerLinks">
+    <button id="termsLink">Terms</button>
+    <button id="privacyLink">Privacy</button>
+    <button id="sourcesLink">Data & Sources</button>
+    <button id="safetyLink">Safety</button>
+    <a href="diagnostics.html">Diagnostics</a>
+    <a href="README.md">Setup guide</a>
+  </div>
+</footer>
+</div>
+
+<nav class="bottomNav" style="grid-template-columns:repeat(6,1fr)"><button class="active" data-view="spin"><i>⌂</i>Home</button><button data-view="world"><i>◎</i>Radar</button><button data-view="nearby"><i>⌖</i>Nearby</button><button data-view="news"><i>▤</i>News</button><button data-view="collection"><i>▱</i>Collection</button><button id="labsNavBtn"><i>◈</i>Labs</button></nav>
+
+
+<div class="firstRunGate" id="firstRunGate" aria-hidden="true">
+  <div class="firstRunCard">
+    <div class="firstRunMark">✦</div>
+    <div class="releaseReadyBadge">SKYHUNT v1.2 · LIVE AIRCRAFT DISCOVERY</div>
+    <h2>Welcome to SKYHUNT.</h2>
+    <p>Explore live aircraft using public and third-party aviation data. A few important things before you continue.</p>
+
+    <div class="consentList">
+      <div class="consentRow"><span>✈</span><div><b>Not for navigation.</b><br>Aircraft position, altitude, speed and identity can be delayed, incomplete or inaccurate.</div></div>
+      <div class="consentRow"><span>⌖</span><div><b>Location and camera are optional.</b><br>Nearby and Sky Lens only request these permissions when you choose to use them.</div></div>
+      <div class="consentRow"><span>▱</span><div><b>Your Hangar is local.</b><br>Collections are stored in this browser and can be lost if website data is cleared.</div></div>
+      <div class="consentRow"><span>◎</span><div><b>Third-party services apply.</b><br>Live aircraft feeds, maps and connected services may have outages, limits or separate terms.</div></div>
+    </div>
+
+    <div class="firstRunActions">
+      <button class="acceptBtn" id="acceptTermsBtn">CONTINUE TO SKYHUNT</button>
+      <button class="readTermsBtn" id="readTermsBtn">READ FULL TERMS</button>
+    </div>
+    <p class="firstRunTiny">By continuing, you agree to the SKYHUNT Terms of Use and acknowledge the Privacy & Data Notice. Acceptance is stored only in this browser.</p>
+  </div>
+</div>
+
+<div class="legalBackdrop" id="labsBackdrop" aria-hidden="true"><div class="legalModal"><div class="legalTop"><div><h2>SKYHUNT Labs</h2><p>Experimental tools, kept out of the core navigation.</p></div><button class="legalClose" id="labsClose">×</button></div><div class="v5HubGrid" style="margin-top:16px"><button class="v5HubCard" id="labsSkyLens"><span class="hubTag">EXPERIMENTAL</span><div class="hubIcon">◉</div><h3>Sky Lens</h3><p>Use your camera, location and phone orientation to estimate where nearby live aircraft are in the sky.</p></button><button class="v5HubCard" id="labsAiFinder"><span class="hubTag">BETA</span><div class="hubIcon">✦</div><h3>AI Finder</h3><p>Describe the aircraft you want and search sampled live traffic using natural-language filters.</p></button></div></div></div>
+<div class="legalBackdrop" id="legalBackdrop" aria-hidden="true">
+  <div class="legalModal">
+    <div class="legalTop">
+      <div><h2 id="legalTitle">SKYHUNT Terms</h2><p>SKYHUNT · 11 August 2026</p></div>
+      <button class="legalClose" id="legalClose">×</button>
+    </div>
+    <div id="legalContent"></div>
+  </div>
+</div>
+
+<div class="collectorToast" id="collectorToast">Captured ✓</div>
+
+
+<div class="skyLensBackdrop" id="skyLensBackdrop" aria-hidden="true">
+  <video class="skyLensVideo" id="skyLensVideo" autoplay playsinline muted></video>
+  <div class="skyLensShade"></div>
+  <div class="skyLensGrid"></div>
+  <div class="skyLensCrosshair"></div>
+
+  <div class="skyLensTop">
+    <div class="skyLensTopGroup">
+      <div class="lensChip beta">SKYHUNT LABS · BETA</div>
+      <div class="lensChip" id="lensTargetCount">0 TARGETS</div>
+    </div>
+    <button type="button" class="lensClose" id="skyLensClose" aria-label="Back to Home" style="position:relative;z-index:30;pointer-events:auto;touch-action:manipulation">×</button>
+  </div>
+
+  <div class="skyLensHeading" id="skyLensHeading">HEADING —</div>
+  <div class="skyLensTargets" id="skyLensTargets"></div>
+
+  <div class="skyLensBottom">
+    <div class="lensPanel">
+      <div class="lensStatus" id="lensStatus">Sky Lens standing by.</div>
+      <div class="lensHelp" id="lensHelp">Move your phone slowly. Target positions are approximate and depend on compass accuracy.</div>
+      <div class="lensActions">
+        <button class="lensBtn" id="lensRescanBtn">◎ RESCAN SKY</button>
+        <button class="lensBtn primary" id="lensOpenBestBtn">OPEN NEAREST TARGET</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="skyLensStart" id="skyLensStart">
+    <div class="lensStartCard">
+      <div class="lensStartIcon">◉</div>
+      <div class="labsBadge">SKYHUNT LABS · BETA</div>
+      <h2>Sky Lens</h2>
+      <p>Turn your phone into an experimental aircraft finder. SKYHUNT uses your camera, location and device heading to place nearby live aircraft in roughly the right direction.</p>
+      <button class="lensStartBtn" id="lensStartBtn">START SKY LENS</button>
+      <div class="lensWarning">This is approximate AR, not a precision navigation tool. Compass drift, receiver coverage and aircraft data latency can move targets away from their true visual position.</div>
+      <div class="lensUnsupported" id="lensUnsupported"></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="aiFinderBackdrop" id="aiFinderBackdrop">
+  <section class="aiFinderApp">
+    <header class="aiHead">
+      <div class="aiIdentity">
+        <div class="aiOrb">✦</div>
+        <div><div class="aiTitle">SKYHUNT AI Finder</div><div class="aiSub">NATURAL-LANGUAGE LIVE AIRCRAFT SEARCH · BETA</div></div>
+      </div>
+      <button type="button" class="aiClose" id="aiClose" aria-label="Back to Home" style="position:relative;z-index:30;pointer-events:auto;touch-action:manipulation">×</button>
+    </header>
+    <div class="aiNotice">Describe an aircraft or ask for a live target. Finder interprets your request locally, then searches available Aviationstack flight positions. Coverage may be incomplete.</div>
+    <main class="aiMessages" id="aiMessages">
+      <div class="aiBubble bot">Tell me what you want to hunt. Try <b>“Find me a British Airways A380”</b>, <b>“show me the highest aircraft”</b>, or <b>“find a 747 above 30,000 feet.”</b></div>
+    </main>
+    <div class="aiExamples">
+      <button class="aiExample">British Airways A380</button>
+      <button class="aiExample">Highest aircraft</button>
+      <button class="aiExample">Fastest aircraft</button>
+      <button class="aiExample">Boeing 747</button>
+      <button class="aiExample">Ryanair below 10,000 ft</button>
+    </div>
+    <footer class="aiComposer">
+      <div class="aiInputRow">
+        <input class="aiInput" id="aiInput" maxlength="180" placeholder="Describe the aircraft you want to find…" autocomplete="off">
+        <button class="aiSend" id="aiSend">↑</button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<div class="modalBackdrop" id="releaseBackdrop">
+  <div class="releaseModal">
+    <div class="releaseTop"><div><h2>SKYHUNT releases</h2><div class="releaseDate">Current version: v1.2</div></div><button class="releaseClose" id="releaseClose">×</button></div>
+
+    <div class="releaseBlock">
+      <h3>v1.2 — Skywire Aviation News</h3>
+      <div class="releaseDate">12 August 2026</div>
+      <p>A new live aviation-news experience built directly into SKYHUNT.</p>
+      <ul>
+        <li>New Aviation News area accessible from the bottom navigation.</li>
+        <li>Live global aviation coverage indexed through GDELT.</li>
+        <li>Latest, Airlines, Airports, Aircraft and Safety categories.</li>
+        <li>Built-in aviation news search.</li>
+        <li>Publisher, country and publication-time metadata where available.</li>
+        <li>Article imagery where supplied by the news index.</li>
+        <li>Direct links to the original publisher.</li>
+        <li>Short-lived local caching to avoid unnecessary repeat API requests.</li>
+        <li>No news API key required.</li>
+      </ul>
+    </div>
+
+    <div class="releaseBlock">
+      <h3>v1.1 — Aurora Flight Deck</h3>
+      <div class="releaseDate">12 August 2026</div>
+      <p>A complete visual overhaul of SKYHUNT with no changes to the underlying aircraft-discovery functionality.</p>
+      <ul>
+        <li>New premium graphite flight-deck visual identity.</li>
+        <li>Rebalanced typography, spacing and information hierarchy across the entire product.</li>
+        <li>Redesigned Home radar hero and discovery cards.</li>
+        <li>More immersive Global Radar and Nearby map presentation.</li>
+        <li>Premium Collection cards with restrained rarity treatments.</li>
+        <li>Upgraded Flight ID presentation and progress styling.</li>
+        <li>Refined Labs, AI Finder and Sky Lens interfaces.</li>
+        <li>Floating glass bottom navigation with clearer active states.</li>
+        <li>Improved mobile spacing, contrast and touch feedback.</li>
+        <li>Subtle motion and micro-interactions throughout SKYHUNT.</li>
+      </ul>
+    </div>
+
+    <div class="releaseBlock">
+      <h3>v1.0 — Launch</h3>
+      <div class="releaseDate">12 August 2026</div>
+      <p>Welcome to SKYHUNT — live aircraft discovery built for exploring the real sky around you.</p>
+      <ul>
+        <li><b>Discover</b> — hunt a real live aircraft and jump straight into its tracking view.</li>
+        <li><b>Global Radar</b> — explore available Aviationstack flight positions.</li>
+        <li><b>Nearby</b> — centre the map on your location and view nearby flight cards.</li>
+        <li><b>Live Tracking</b> — follow a selected aircraft with available live position, altitude, speed, heading, callsign, registration and aircraft data.</li>
+        <li><b>Collection</b> — capture aircraft you discover, build a persistent on-device collection, track rarities and record repeat discoveries.</li>
+        <li><b>Flight ID</b> — see your discovery progress, capture totals, aircraft types and Collection statistics.</li>
+        <li><b>AI Finder · Beta</b> — describe the aircraft you want in natural language and search sampled live traffic for matching aircraft.</li>
+        <li><b>Sky Lens · Beta</b> — combine live aircraft data with your camera, location and device orientation to estimate where nearby aircraft are in the sky.</li>
+        <li><b>Aircraft target cards</b> — inspect available callsign, registration, ICAO hex, aircraft type, altitude, speed and other live details.</li>
+        <li><b>SKYHUNT Labs</b> — a dedicated home for experimental aircraft-discovery tools including Sky Lens and AI Finder.</li>
+        <li><b>Flight data</b> — supplied by Aviationstack. Coverage varies.</li>
+        <li><b>Mobile-first interface</b> — touch-first navigation across Home, Radar, Nearby, Collection and Labs.</li>
+        <li><b>No SKYHUNT account required</b> — Collection data is stored locally on the device, while location and camera access are requested only when required by a feature.</li>
+        <li><b>Built-in transparency</b> — Terms, Privacy, Data &amp; Sources and Safety information are available in-app, including a clear warning that SKYHUNT is not for navigation.</li>
+      </ul>
+      <p><b>Welcome to v1.0.</b> This is the first public SKYHUNT release. Internal development builds are intentionally excluded from the public release history.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<script src="aircraft-api.js?v=aviationstack-1"></script>
+<script src="core.js?v=aviationstack-1"></script>
+<script src="nearby.js?v=aviationstack-1"></script>
+<script src="skylens.js?v=aviationstack-1"></script>
+<script src="ai-finder.js?v=aviationstack-1"></script>
+<script src="collection.js?v=aviationstack-1"></script>
+<script src="news.js?v=aviationstack-1"></script>
+<script src="radar.js?v=aviationstack-1"></script>
+<script src="legal.js?v=aviationstack-1"></script>
+<script src="app.js?v=aviationstack-1"></script>
+</body>
+</html>
