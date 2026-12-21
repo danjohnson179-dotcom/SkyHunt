@@ -23,7 +23,7 @@ function showV2View(name){
 bottomBtns.forEach(button=>button.addEventListener("click",()=>showV2View(button.dataset.view)));
 
 
-let worldMarkers=null, worldLoad=0;
+let worldMarkers=null, worldLoad=0, worldNextPage=1, worldLoadedAt=0, worldBusy=false;
 function addFlightTiles(map){
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:19,attribution:"&copy; OpenStreetMap contributors"
@@ -39,13 +39,22 @@ function addFlightMarker(layer,a,onClick){
   marker.on("click",onClick);
   return marker;
 }
-async function loadWorld(){
-  if(!worldMap||!worldMarkers)return;
+async function loadWorld(page=0){
+  if(!worldMap||!worldMarkers||worldBusy)return;
+  if(page>0 && Date.now()-worldLoadedAt>=120000)page=0;
+  worldBusy=true;
+  const loadBtn=$("#worldLoadBtn"), moreBtn=$("#worldMoreBtn");
+  loadBtn.disabled=true;moreBtn.disabled=true;
   const request=++worldLoad;
   worldStatus.textContent="LOADING FLIGHTS…";
   try{
-    const rows=await window.SKYHUNT_AIRCRAFT_API.all();
+    const data=await window.SKYHUNT_AIRCRAFT_API.page(page);
+    const rows=window.SKYHUNT_AIRCRAFT_API.cachedRows();
     if(request!==worldLoad)return;
+    if(page===0)worldLoadedAt=Date.now();
+    worldNextPage=page+1;
+    moreBtn.hidden=!data.hasMore;
+    loadBtn.textContent="Refresh flights";
     worldPlanes=rows;
     worldMarkers.clearLayers();
     rows.forEach(a=>addFlightMarker(worldMarkers,a,()=>showAircraftSheet(a)));
@@ -56,6 +65,8 @@ async function loadWorld(){
   }catch(e){
     if(request!==worldLoad)return;
     worldStatus.textContent=e.message||"Flight data unavailable";
+  }finally{
+    worldBusy=false;loadBtn.disabled=false;moreBtn.disabled=false;
   }
 }
 function initWorldMap(){
@@ -65,7 +76,6 @@ function initWorldMap(){
     worldMarkers=L.layerGroup().addTo(worldMap);
   }
   setTimeout(()=>worldMap.invalidateSize(),100);
-  loadWorld();
 }
 function setWorldArea(name,lat,lon,zoom=9){
   initWorldMap();
@@ -98,6 +108,8 @@ $("#sheetCaptureBtn")?.addEventListener("click",()=>{
 $("#worldHudScanBtn")?.addEventListener("click",scanWorldRadar);
 $("#worldRecenterBtn")?.addEventListener("click",resetWorldRadar);
 $("#worldScanBtn")?.addEventListener("click",scanWorldRadar);
+$("#worldLoadBtn")?.addEventListener("click",()=>loadWorld(0));
+$("#worldMoreBtn")?.addEventListener("click",()=>loadWorld(worldNextPage));
 $("#heroWorldBtn")?.addEventListener("click",()=>{showV2View("world");resetWorldRadar()});
 $("#heroSpinMode")?.addEventListener("click",()=>$("#spinBtn")?.scrollIntoView({behavior:"smooth",block:"center"}));
 function renderPassport(){

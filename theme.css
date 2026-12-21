@@ -248,3 +248,167 @@ footer{border-top:1px solid var(--line)!important;color:var(--muted)!important}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Daylight edition */
+:root{
+  --bg:#f4f3ed;--bg2:#e8eee8;--panel:#fffdf7;--panel2:#e9f2ec;
+  --text:#183139;--muted:#53696c;--line:rgba(35,76,77,.16);
+  --accent:#176e65;--ink:#fffdf6;--lime:#176e65;--cyan:#388b83;
+  --violet:#4e7c8a;--rose:#a36742;--shadow:0 18px 50px rgba(40,72,69,.10);
+}
+body{
+  color:var(--text)!important;
+  background:radial-gradient(ellipse at 90% 0%,#dcece7,transparent 38rem),
+    linear-gradient(180deg,#f7f5ee,#edf2eb 70%,#f6f3eb)!important;
+}
+body::before{display:none}
+.topbar{
+  background:rgba(247,246,238,.94)!important;
+  border-color:var(--line)!important;
+}
+.brandText strong,.heroV2 h1,.exploreHeading h2{color:var(--text)!important}
+.brandText small,.exploreNote{color:var(--muted)!important}
+.topbar .bottomNav button{color:var(--muted)!important}
+.topbar .bottomNav button:hover,.topbar .bottomNav button.active{
+  color:var(--accent)!important;background:#e0eee4!important;
+  border-color:#c6dfd2!important;
+}
+.heroV2{padding-top:24px!important}
+.heroGrid{
+  position:relative;border:1px solid #c7ded4!important;
+  border-radius:32px 90px 32px 32px!important;
+  background:radial-gradient(ellipse at 85% 20%,#c9e5df 0,transparent 50%),
+    url("flight-contours.svg") center/cover,
+    linear-gradient(115deg,#fcfaf0,#e5f1e7 65%,#cbe3df)!important;
+  box-shadow:0 18px 45px rgba(42,83,75,.10)!important;
+}
+.heroCopy{padding:clamp(30px,4.5vw,68px)}
+.heroCopy .eyebrow{color:var(--accent)!important}
+.heroV2 .gradient{
+  color:var(--accent)!important;-webkit-text-fill-color:var(--accent)!important;
+}
+.heroV2 p{color:var(--muted)!important}
+.heroCta,.globe{
+  background:var(--accent)!important;color:#fff!important;
+  box-shadow:0 8px 20px rgba(23,110,101,.18)!important;
+}
+.heroCta:hover,.globe:hover{background:#105b54!important}
+.heroRadar{
+  min-height:350px!important;
+  background:transparent url("sky-chart.svg") center/contain no-repeat!important;
+}
+.sectionKicker,.modeIcon{color:var(--accent)!important}
+.exploreHeading{margin-top:36px}
+.modeGrid{gap:0!important;border-bottom:1px solid var(--line)}
+.mode{
+  min-height:150px!important;padding:18px 24px!important;
+  border:0!important;border-left:1px solid var(--line)!important;
+  border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;color:var(--text)!important;
+  overflow:visible;
+}
+.mode:first-child{border-left:0!important;padding-left:0!important}
+.mode::before,.mode::after{display:none!important}
+.mode:hover{transform:translateY(-3px);background:rgba(255,255,255,.35)!important}
+.modeIcon{
+  background:#dcece2!important;border:1px solid #c5dfd1!important;
+  border-radius:50%!important;
+}
+.mode h3{color:var(--text)!important}
+.mode p,.mode .go{color:var(--muted)!important}
+.mode .go{border-color:#c6dad0;right:18px}
+.spinzone{background:rgba(255,253,246,.65)!important;border-color:var(--line)}
+.scan,.source{color:var(--muted)!important}
+.sectionHead h2,.sectionHead h3,.callsign,.where,.value,.passport h2,
+.newsHero h2,.newsLeadCopy h3,.newsCardBody h4,.v2Call,.aiResultCall,
+.legalTop h2,.legalSection h3,.releaseTop h2,.releaseBlock h3,
+.firstRunCard h2,.lensStartCard h2,.sheetCall,.sheetType,
+.nearbyCall,.nearbyType,.nearbyResultsHead h3,.worldIntro strong{
+  color:var(--text)!important;
+}
+.sectionHead p,.small,.ident,.whereSub,.passportNext,.newsDisclosure,
+.legalTop p,.legalSection p,.legalSection li,.releaseDate,.consentRow div,
+.firstRunCard>p,.lensStartCard p,.v2Type,.v2Reg,.newsMeta,.newsCardFoot,
+.nearbyControlCopy p,.worldIntro p,.newsHero p,.sheetType,.mapMeta{
+  color:var(--muted)!important;
+}
+.heroCard,.card,.mapSection,.summaryBox,.passport,.worldIntro,.worldStatusBar,
+.worldTip,.nearbyControlCard,.nearbyMapCard,.nearbyAircraftCard,.nearbyStat,
+.v2CollectCard,.newsCard,.newsLeadCard,.collectionToolbar,.newsToolbar{
+  background:rgba(255,253,247,.84)!important;
+  border-color:var(--line)!important;box-shadow:0 8px 25px rgba(40,72,69,.07)!important;
+}
+.v2CollectCard.rare,.v2CollectCard.ultra{
+  background:linear-gradient(145deg,#fffdf7,#e3eee4)!important;
+}
+.modalBackdrop,.legalBackdrop,.aiFinderBackdrop{
+  background:rgba(23,48,49,.32)!important;
+}
+.releaseModal,.legalModal,.aiFinderApp,.v5HubCard,.lensStartCard,.firstRunCard{
+  background:#fffdf7!important;color:var(--text)!important;
+  border-color:var(--line)!important;box-shadow:var(--shadow)!important;
+}
+.firstRunGate,.skyLensStart{
+  background:radial-gradient(ellipse at 50% 0%,#d8ebe1,#f5f3eb 75%)!important;
+}
+.consentRow,.sheetStat,.passportStats>div{
+  background:#eaf2e9!important;border-color:var(--line)!important;
+}
+.consentRow b,.consentRow div,.aiTitle,.aiResultType,.aiNotice,
+.newsEmpty strong,.nearbyEmpty strong,.lensStartCard p{
+  color:var(--text)!important;
+}
+.action.primary,.saveCardBtn,.nearbyScanBtn,.acceptBtn,.worldScanPrimary,
+.radarAction.primary,.sheetBtn.primary,.nearbyAction.primary{
+  background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;
+}
+.action,.trackBtn,.radarAction,.nearbyAction,.sheetBtn,.newsRefresh,
+.nearbyRefreshBtn,.radarMoreBtn,.worldScanPrimary,.newsSearch,.aiInput{
+  border-color:var(--line)!important;
+}
+.radarLoadActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.radarMoreBtn{
+  min-height:42px;padding:0 16px;border:1px solid var(--line);
+  background:#f9f9ef;color:var(--accent);border-radius:24px;
+  font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
+}
+.radarMoreBtn:hover{background:#e1eee3}
+[hidden]{display:none!important}
+button:disabled{cursor:wait;opacity:.65}
+.worldScanPrimary{
+  min-height:42px;border-radius:24px!important;padding:0 20px!important;
+  font-family:inherit;font-size:14px!important;font-weight:700!important;
+}
+.worldIntro .worldScanPrimary{display:inline-flex!important;align-items:center;justify-content:center}
+.worldIntro{border-radius:22px!important}
+.worldTopHud .radarChip,.worldBottomHud .worldLegend,.worldBottomHud .mapHint{
+  background:rgba(255,253,247,.94)!important;color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+.embeddedRadarHost::after{background:#fffdf7!important;color:var(--accent)!important}
+.radarPlane{background:#d8efdc!important;color:#14564f!important}
+.radarChip.live,.trackStatus,.badge{color:var(--accent)!important}
+.newsEmpty,.nearbyEmpty{border-color:var(--line)!important}
+.newsCardImage.noImage,.newsLeadImage.noImage{
+  background:linear-gradient(140deg,#e3efe4,#c9e4df)!important;
+}
+.passportBar{background:#dce8dd!important}
+.passportFill{background:var(--accent)!important}
+footer .footerLinks a,footer .footerLinks button{color:var(--muted)!important}
+@media(max-width:900px){
+  .topbar{background:#f7f5ee!important}
+  .topbar .bottomNav{
+    background:rgba(255,253,247,.97)!important;border-color:var(--line)!important;
+    box-shadow:0 10px 30px rgba(30,62,60,.15)!important;
+  }
+}
+@media(max-width:620px){
+  .heroGrid{border-radius:24px 54px 24px 24px!important}
+  .heroRadar{min-height:205px!important}
+  .modeGrid{border:0;gap:0!important}
+  .mode,.mode:first-child{
+    border:0!important;border-bottom:1px solid var(--line)!important;
+    padding:12px 0!important;
+  }
+  .radarLoadActions{margin-top:10px}
+}
