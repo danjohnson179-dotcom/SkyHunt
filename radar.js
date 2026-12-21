@@ -8,12 +8,14 @@ let worldPlanes=[];
 let selectedWorldAircraft=null;
 
 function showV2View(name){
-  [homeView,worldView,nearbyView,collectionView,passportView].forEach(view=>view&&view.classList.remove("activeView"));
-  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView}[name]||homeView;
+  const newsView=document.querySelector("#newsView");
+  [homeView,worldView,nearbyView,collectionView,passportView,newsView].forEach(view=>view&&view.classList.remove("activeView"));
+  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView,news:newsView}[name]||homeView;
   target.classList.add("activeView");
   bottomBtns.forEach(button=>button.classList.toggle("active",button.dataset.view===name));
   if(name==="world")initWorldMap();
   if(name==="nearby")initNearbyMap();
+  if(name==="news")window.SKYHUNT_NEWS?.activate();
   if(name==="hangar")renderHangarV2();
   if(name==="passport")renderPassport();
   window.scrollTo({top:0,behavior:"smooth"});
