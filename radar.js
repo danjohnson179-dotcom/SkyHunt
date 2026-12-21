@@ -1,5 +1,5 @@
 /* SKYHUNT — resilient embedded live radar */
-const worldView=$("#worldView"), homeView=$("#homeView"), nearbyView=$("#nearbyView"), collectionView=$("#collectionView"), passportView=$("#passportView"), newsView=$("#newsView");
+const worldView=$("#worldView"), homeView=$("#homeView"), nearbyView=$("#nearbyView"), collectionView=$("#collectionView"), passportView=$("#passportView");
 const bottomBtns=[...document.querySelectorAll(".bottomNav button[data-view]")];
 const worldStatus=$("#worldStatus"), worldCount=$("#worldCount");
 const worldRadarFrame=$("#worldRadarFrame");
@@ -8,13 +8,11 @@ let worldPlanes=[];
 let selectedWorldAircraft=null;
 
 function showV2View(name){
-  if(name!=="spin")pauseTracking();
-  [homeView,worldView,nearbyView,collectionView,passportView,newsView].forEach(view=>view&&view.classList.remove("activeView"));
-  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView,news:newsView}[name]||homeView;
+  [homeView,worldView,nearbyView,collectionView,passportView].forEach(view=>view&&view.classList.remove("activeView"));
+  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView}[name]||homeView;
   target.classList.add("activeView");
   bottomBtns.forEach(button=>button.classList.toggle("active",button.dataset.view===name));
   if(name==="world")initWorldMap();
-  if(name==="news")window.SKYHUNT_NEWS?.activate();
   if(name==="nearby")initNearbyMap();
   if(name==="hangar")renderHangarV2();
   if(name==="passport")renderPassport();
@@ -23,7 +21,7 @@ function showV2View(name){
 bottomBtns.forEach(button=>button.addEventListener("click",()=>showV2View(button.dataset.view)));
 
 
-let worldMarkers=null, worldLoad=0, worldNextPage=1, worldLoadedAt=0, worldBusy=false;
+let worldMarkers=null, worldLoad=0;
 function addFlightTiles(map){
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:19,attribution:"&copy; OpenStreetMap contributors"
@@ -39,22 +37,13 @@ function addFlightMarker(layer,a,onClick){
   marker.on("click",onClick);
   return marker;
 }
-async function loadWorld(page=0){
-  if(!worldMap||!worldMarkers||worldBusy)return;
-  if(page>0 && Date.now()-worldLoadedAt>=120000)page=0;
-  worldBusy=true;
-  const loadBtn=$("#worldLoadBtn"), moreBtn=$("#worldMoreBtn");
-  loadBtn.disabled=true;moreBtn.disabled=true;
+async function loadWorld(){
+  if(!worldMap||!worldMarkers)return;
   const request=++worldLoad;
   worldStatus.textContent="LOADING FLIGHTS…";
   try{
-    const data=await window.SKYHUNT_AIRCRAFT_API.page(page);
-    const rows=window.SKYHUNT_AIRCRAFT_API.cachedRows();
+    const rows=await window.SKYHUNT_AIRCRAFT_API.all();
     if(request!==worldLoad)return;
-    if(page===0)worldLoadedAt=Date.now();
-    worldNextPage=page+1;
-    moreBtn.hidden=!data.hasMore;
-    loadBtn.textContent="Refresh flights";
     worldPlanes=rows;
     worldMarkers.clearLayers();
     rows.forEach(a=>addFlightMarker(worldMarkers,a,()=>showAircraftSheet(a)));
@@ -65,8 +54,6 @@ async function loadWorld(page=0){
   }catch(e){
     if(request!==worldLoad)return;
     worldStatus.textContent=e.message||"Flight data unavailable";
-  }finally{
-    worldBusy=false;loadBtn.disabled=false;moreBtn.disabled=false;
   }
 }
 function initWorldMap(){
@@ -76,6 +63,7 @@ function initWorldMap(){
     worldMarkers=L.layerGroup().addTo(worldMap);
   }
   setTimeout(()=>worldMap.invalidateSize(),100);
+  loadWorld();
 }
 function setWorldArea(name,lat,lon,zoom=9){
   initWorldMap();
@@ -108,8 +96,6 @@ $("#sheetCaptureBtn")?.addEventListener("click",()=>{
 $("#worldHudScanBtn")?.addEventListener("click",scanWorldRadar);
 $("#worldRecenterBtn")?.addEventListener("click",resetWorldRadar);
 $("#worldScanBtn")?.addEventListener("click",scanWorldRadar);
-$("#worldLoadBtn")?.addEventListener("click",()=>loadWorld(0));
-$("#worldMoreBtn")?.addEventListener("click",()=>loadWorld(worldNextPage));
 $("#heroWorldBtn")?.addEventListener("click",()=>{showV2View("world");resetWorldRadar()});
 $("#heroSpinMode")?.addEventListener("click",()=>$("#spinBtn")?.scrollIntoView({behavior:"smooth",block:"center"}));
 function renderPassport(){
@@ -135,6 +121,3 @@ function renderPassport(){
 }
 
 // Upgrade old navigation targets into v2 views.
-
-$("#heroDiscoverBtn")?.addEventListener("click",findRealAircraft);
-$("#heroCollectionBtn")?.addEventListener("click",()=>showV2View("collection"));
