@@ -8,6 +8,7 @@ let worldPlanes=[];
 let selectedWorldAircraft=null;
 
 function showV2View(name){
+  if(name!=="spin")pauseTracking();
   [homeView,worldView,nearbyView,collectionView,passportView].forEach(view=>view&&view.classList.remove("activeView"));
   const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView}[name]||homeView;
   target.classList.add("activeView");

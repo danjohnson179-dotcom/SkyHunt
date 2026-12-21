@@ -43,6 +43,18 @@ function stopTracking(){
  trackingBusy=false;
 }
 
+function pauseTracking(){
+ if(!trackingTimer)return;
+ stopTracking();
+ trackStatus.textContent="● PAUSED";
+ showMapBtn.textContent="📡 RESUME FOLLOW";
+ mapMeta.textContent="Follow paused. Select Resume Follow to refresh positions again.";
+}
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)pauseTracking();
+});
+
 function resetTrackingMap(){
  stopTracking();
  trailPoints=[];
