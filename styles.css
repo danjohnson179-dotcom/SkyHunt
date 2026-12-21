@@ -2249,12 +2249,21 @@ button:focus-visible{
   border-radius:20px;padding:28px 24px 24px;box-shadow:0 24px 80px rgba(0,0,0,.55);color:#e8eef7
 }
 .authModal[data-mode="signin"] .authForm--signup,
-.authModal[data-mode="signin"] .authForm--magic{display:none}
+.authModal[data-mode="signin"] .authForm--magic,
+.authModal[data-mode="signin"] .authProfileBlock{display:none}
 .authModal[data-mode="signup"] .authForm--signin,
 .authModal[data-mode="signup"] .authForm--magic{display:none}
 .authModal[data-mode="magic"] .authForm--signin,
 .authModal[data-mode="magic"] .authForm--signup,
-.authModal[data-mode="magic"] .authPasswordBlock{display:none}
+.authModal[data-mode="magic"] .authPasswordBlock,
+.authModal[data-mode="magic"] .authProfileBlock{display:none}
+.authTextarea{
+  resize:vertical;min-height:72px;max-height:140px;line-height:1.4
+}
+.authModal[data-mode="signup"]{
+  max-height:min(92vh,720px);overflow-y:auto
+}
+.authProfileBlock{margin-bottom:2px}
 
 .authClose{
   position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;

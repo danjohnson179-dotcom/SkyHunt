@@ -1,6 +1,5 @@
 /* SKYHUNT Auth — email/password + magic link via Supabase
-   Exposes window.SKYHUNT_AUTH with helpers used by the UI.
-   Also controls the landing gate and feature locks.
+   Collects profile fields on sign-up and stores them in public.profiles.
 */
 (function () {
   const AUTH_UI_ID = "skyhuntAuthModal";
@@ -44,7 +43,6 @@
     }
   }
 
-  /** Returns true if logged in; otherwise opens sign-in and returns false. */
   function requireAuth(featureName) {
     if (currentUser) return true;
     openModal("signin");
@@ -58,6 +56,55 @@
       t._t = setTimeout(function () { t.classList.remove("show"); }, 2500);
     }
     return false;
+  }
+
+  function readProfileFields() {
+    return {
+      full_name: (document.getElementById("authFullName")?.value || "").trim(),
+      phone: (document.getElementById("authPhone")?.value || "").trim(),
+      address: (document.getElementById("authAddress")?.value || "").trim()
+    };
+  }
+
+  function clearProfileFields() {
+    const name = document.getElementById("authFullName");
+    const phone = document.getElementById("authPhone");
+    const address = document.getElementById("authAddress");
+    if (name) name.value = "";
+    if (phone) phone.value = "";
+    if (address) address.value = "";
+  }
+
+  async function saveProfile(userId, email, profile) {
+    if (!supabase || !userId) return { ok: false, error: "No session" };
+    const row = {
+      id: userId,
+      email: email || null,
+      full_name: profile.full_name || null,
+      phone: profile.phone || null,
+      address: profile.address || null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from("profiles").upsert(row, { onConflict: "id" });
+    if (error) {
+      console.warn("[SKYHUNT Auth] Profile save failed:", error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  }
+
+  async function ensureProfileFromMetadata(user) {
+    if (!supabase || !user) return;
+    const meta = user.user_metadata || {};
+    if (!meta.full_name && !meta.phone && !meta.address) return;
+    // Only fill missing profile once
+    const { data } = await supabase.from("profiles").select("id,full_name").eq("id", user.id).maybeSingle();
+    if (data && data.full_name) return;
+    await saveProfile(user.id, user.email, {
+      full_name: meta.full_name || "",
+      phone: meta.phone || "",
+      address: meta.address || ""
+    });
   }
 
   async function init() {
@@ -105,10 +152,16 @@
     currentUser = session?.user ?? null;
     ready = true;
     notify();
+    if (currentUser) {
+      try { await ensureProfileFromMetadata(currentUser); } catch (_) {}
+    }
 
-    supabase.auth.onAuthStateChange((_event, session) => {
+    supabase.auth.onAuthStateChange(async (_event, session) => {
       currentUser = session?.user ?? null;
       notify();
+      if (currentUser) {
+        try { await ensureProfileFromMetadata(currentUser); } catch (_) {}
+      }
     });
   }
 
@@ -122,7 +175,25 @@
     backdrop.classList.add("open");
     document.getElementById("authError")?.classList.remove("show");
     document.getElementById("authSuccess")?.classList.remove("show");
-    setTimeout(function () { document.getElementById("authEmail")?.focus(); }, 50);
+
+    // Title / subtitle per mode
+    const title = document.getElementById("authTitle");
+    const sub = document.querySelector(".authSub");
+    if (mode === "signup") {
+      if (title) title.textContent = "Create your SKYHUNT account";
+      if (sub) sub.textContent = "Tell us a little about yourself, then choose email and password.";
+    } else if (mode === "magic") {
+      if (title) title.textContent = "Magic link sign in";
+      if (sub) sub.textContent = "We will email you a one-time link — no password needed.";
+    } else {
+      if (title) title.textContent = "Sign in to SKYHUNT";
+      if (sub) sub.textContent = "Save your collection across devices (coming soon) and unlock account features.";
+    }
+
+    setTimeout(function () {
+      const focusId = mode === "signup" ? "authFullName" : "authEmail";
+      document.getElementById(focusId)?.focus();
+    }, 50);
   }
 
   function closeModal() {
@@ -146,10 +217,26 @@
     document.getElementById("authError")?.classList.remove("show");
   }
 
-  async function signUp(email, password) {
+  async function signUp(email, password, profile) {
     if (!supabase) throw new Error("Auth not ready");
-    const { data, error } = await supabase.auth.signUp({ email: email, password: password });
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        data: {
+          full_name: profile.full_name || "",
+          phone: profile.phone || "",
+          address: profile.address || ""
+        }
+      }
+    });
     if (error) throw error;
+
+    // If email confirmation is off, we already have a session — write profile now
+    const user = data.user;
+    if (user && data.session) {
+      await saveProfile(user.id, email, profile);
+    }
     return data;
   }
 
@@ -223,15 +310,25 @@
       e.preventDefault();
       const email = document.getElementById("authEmail")?.value?.trim();
       const password = document.getElementById("authPassword")?.value;
+      const profile = readProfileFields();
+
+      if (!profile.full_name) return showError("Please enter your full name.");
+      if (!profile.phone) return showError("Please enter your phone number.");
+      if (!profile.address) return showError("Please enter your address.");
       if (!email || !password) return showError("Email and password required.");
       if (password.length < 6) return showError("Password must be at least 6 characters.");
+
       try {
-        const result = await signUp(email, password);
+        const result = await signUp(email, password, profile);
         const user = result.user;
         if (user && user.identities && user.identities.length === 0) {
           showError("An account with this email already exists.");
+        } else if (result.session) {
+          clearProfileFields();
+          closeModal();
         } else {
-          showSuccess("Check your email to confirm your account, then sign in.");
+          clearProfileFields();
+          showSuccess("Account created. Check your email to confirm, then sign in.");
         }
       } catch (err) {
         showError(err.message || "Sign up failed");

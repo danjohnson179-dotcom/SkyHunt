@@ -554,6 +554,18 @@
     <div class="authError" id="authError"></div>
     <div class="authSuccess" id="authSuccess"></div>
 
+    <!-- Profile fields (sign-up only) -->
+    <div class="authProfileBlock" id="authProfileBlock">
+      <label class="authLabel" for="authFullName">Full name</label>
+      <input class="authInput" type="text" id="authFullName" autocomplete="name" placeholder="Jane Smith" maxlength="120">
+
+      <label class="authLabel" for="authPhone">Phone number</label>
+      <input class="authInput" type="tel" id="authPhone" autocomplete="tel" placeholder="+44 7700 900123" maxlength="40">
+
+      <label class="authLabel" for="authAddress">Address</label>
+      <textarea class="authInput authTextarea" id="authAddress" autocomplete="street-address" placeholder="Street, city, postcode, country" rows="3" maxlength="400"></textarea>
+    </div>
+
     <!-- Shared email field -->
     <label class="authLabel" for="authEmail">Email</label>
     <input class="authInput" type="email" id="authEmail" autocomplete="email" placeholder="you@example.com" required>
@@ -604,6 +616,6 @@
 <script src="radar.js?v=aviationstack-1"></script>
 <script src="legal.js?v=aviationstack-1"></script>
 <script src="app.js?v=authgate-1"></script>
-<script src="auth.js?v=authgate-1"></script>
+<script src="auth.js?v=profile-1"></script>
 </body>
 </html>
