@@ -197,7 +197,10 @@ async function scanNearby(){
         setNearbyStatus(`Live radar · ${nearbyAircraft.length} detailed aircraft found`,"live");
         renderNearby();
       }else{
-        showMapOnlyMessage("No positioned flights were returned in this radius in the current snapshot.");
+        showMapOnlyMessage(
+          "No aircraft from the current free flight sample are inside this radius. " +
+          "Try a larger range (100 NM), or use Discover / Global Radar — the free sample is limited and often far from your location."
+        );
       }
     }catch(detailError){
       showMapOnlyMessage(friendlyLocalError(detailError));

@@ -37,7 +37,20 @@ function addFlightMarker(layer,a,onClick){
   marker.on("click",onClick);
   return marker;
 }
-async function loadWorld(){
+function fitWorldToAircraft(rows){
+  if(!worldMap||!rows||!rows.length)return;
+  const pts=rows
+    .filter(a=>Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon)))
+    .map(a=>[Number(a.lat),Number(a.lon)]);
+  if(!pts.length)return;
+  try{
+    const bounds=L.latLngBounds(pts);
+    worldMap.fitBounds(bounds.pad(0.2),{maxZoom:8,animate:true});
+  }catch(_){
+    worldMap.setView(pts[0],4);
+  }
+}
+async function loadWorld(fit=true){
   if(!worldMap||!worldMarkers)return;
   const request=++worldLoad;
   worldStatus.textContent="LOADING FLIGHTS…";
@@ -49,8 +62,12 @@ async function loadWorld(){
     rows.forEach(a=>addFlightMarker(worldMarkers,a,()=>showAircraftSheet(a)));
     worldCount.textContent="AVIATIONSTACK";
     $("#worldHudCount").textContent=rows.length;
-    worldStatus.textContent=rows.length?"FLIGHTS LOADED":"NO POSITIONS AVAILABLE";
+    worldStatus.textContent=rows.length
+      ? (rows.length+" FLIGHTS · ZOOMED TO SAMPLE")
+      : "NO POSITIONS AVAILABLE";
     $("#worldRadarDot").className="radarDot liveNow";
+    if(fit&&rows.length)fitWorldToAircraft(rows);
+    setTimeout(()=>worldMap.invalidateSize(),120);
   }catch(e){
     if(request!==worldLoad)return;
     worldStatus.textContent=e.message||"Flight data unavailable";
@@ -58,23 +75,43 @@ async function loadWorld(){
 }
 function initWorldMap(){
   if(!worldMarkers){
-    worldMap=L.map("worldRadarFrame").setView([51.47,-0.4543],9);
+    // Start wide; loadWorld will fit to actual aircraft in the free sample
+    worldMap=L.map("worldRadarFrame").setView([20,20],2);
     addFlightTiles(worldMap);
     worldMarkers=L.layerGroup().addTo(worldMap);
   }
   setTimeout(()=>worldMap.invalidateSize(),100);
-  loadWorld();
+  loadWorld(true);
 }
 function setWorldArea(name,lat,lon,zoom=9){
   initWorldMap();
   worldMap.setView([lat,lon],zoom);
   worldRadarFrame.dataset.area=name;
+  // After jumping to an area, reload markers but do not force global fit
+  loadWorld(false);
 }
 function scanWorldRadar(){
+  // Jump to a random aircraft from the current sample (more useful on free plan)
+  if(worldPlanes&&worldPlanes.length){
+    const a=worldPlanes[Math.floor(Math.random()*worldPlanes.length)];
+    if(Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))){
+      initWorldMap();
+      worldMap.setView([Number(a.lat),Number(a.lon)],6);
+      worldStatus.textContent="AREA · "+(a.flight||a.r||a.hex||"AIRCRAFT");
+      return;
+    }
+  }
   const [name,lat,lon]=choose(zones);
-  setWorldArea(name,lat,lon,9);
+  setWorldArea(name,lat,lon,5);
 }
-function resetWorldRadar(){setWorldArea("London",51.47,-0.4543,9)}
+function resetWorldRadar(){
+  initWorldMap();
+  if(worldPlanes&&worldPlanes.length)fitWorldToAircraft(worldPlanes);
+  else worldMap.setView([20,20],2);
+  worldStatus.textContent=worldPlanes&&worldPlanes.length
+    ? (worldPlanes.length+" FLIGHTS · GLOBAL SAMPLE")
+    : "LIVE MAP READY";
+}
 function showAircraftSheet(a){
   selectedWorldAircraft=a;
   $("#sheetCall").textContent=a.flight||a.r||a.hex||"Aircraft";
@@ -96,7 +133,7 @@ $("#sheetCaptureBtn")?.addEventListener("click",()=>{
 $("#worldHudScanBtn")?.addEventListener("click",scanWorldRadar);
 $("#worldRecenterBtn")?.addEventListener("click",resetWorldRadar);
 $("#worldScanBtn")?.addEventListener("click",scanWorldRadar);
-$("#heroWorldBtn")?.addEventListener("click",()=>{showV2View("world");resetWorldRadar()});
+$("#heroWorldBtn")?.addEventListener("click",()=>{showV2View("world");});
 $("#heroSpinMode")?.addEventListener("click",()=>$("#spinBtn")?.scrollIntoView({behavior:"smooth",block:"center"}));
 function renderPassport(){
   const items=(window.SKYHUNT_COLLECTION && typeof window.SKYHUNT_COLLECTION.get==="function")
