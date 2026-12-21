@@ -2389,3 +2389,17 @@ body:not(.auth-gated) .shell{visibility:visible;pointer-events:auto}
   .landingActions{flex-direction:column}
   .landingPrimary,.landingSecondary{width:100%}
 }
+
+
+/* ========== Aviationstack free-limit notice ========== */
+.apiLimitBackdrop.show{display:flex}
+.apiLimitModal{
+  position:relative;width:min(420px,100%);background:#0c1018;border:1px solid rgba(255,255,255,.1);
+  border-radius:20px;padding:28px 24px 24px;box-shadow:0 24px 80px rgba(0,0,0,.55);color:#e8eef7;
+  text-align:left
+}
+.apiLimitIcon{font-size:32px;margin-bottom:10px}
+.apiLimitDetail{
+  margin:0 0 18px;font:400 13px/1.5 system-ui,sans-serif;color:#8a9bb0
+}
+.apiLimitModal .authPrimaryBtn{margin-top:4px}

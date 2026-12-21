@@ -544,6 +544,25 @@
   </div>
 </div>
 
+
+<!-- Aviationstack free-limit notice -->
+<div class="modalBackdrop apiLimitBackdrop" id="apiLimitBackdrop" aria-hidden="true">
+  <div class="apiLimitModal" role="dialog" aria-modal="true" aria-labelledby="apiLimitTitle">
+    <button type="button" class="authClose" id="apiLimitClose" aria-label="Close">×</button>
+    <div class="apiLimitIcon">📡</div>
+    <h2 id="apiLimitTitle" class="authTitle">Free tracking limit reached</h2>
+    <p class="authSub">
+      You have used all <strong>6 free Aviationstack requests</strong> included with your account.
+      Live radar refreshes and individual flight tracking are paused so the shared data allowance is not overused.
+    </p>
+    <p class="apiLimitDetail">
+      Cached aircraft already on screen may still appear, but new live data cannot be loaded until the free allowance resets
+      or a higher plan is added later.
+    </p>
+    <button type="button" class="authPrimaryBtn" id="apiLimitOk">Got it</button>
+  </div>
+</div>
+
 <!-- Auth modal -->
 <div class="authBackdrop" id="authBackdrop">
   <div class="authModal" id="skyhuntAuthModal" data-mode="signin" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -606,7 +625,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="aircraft-api.js?v=aviationstack-1"></script>
+<script src="aircraft-api.js?v=quota-supabase-1"></script>
 <script src="core.js?v=aviationstack-1"></script>
 <script src="nearby.js?v=aviationstack-1"></script>
 <script src="skylens.js?v=aviationstack-1"></script>
