@@ -4,11 +4,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050609">
-<title>SKYHUNT v1.2 — Live Aircraft Discovery</title>
+<meta name="theme-color" content="#f4f3ed">
+<title>SKYHUNT — Aircraft Discovery</title>
 <meta name="description" content="Discover, track and collect real aircraft flying now with SKYHUNT.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=daylight-3">
+<link rel="icon" type="image/svg+xml" href="brand-mark.svg">
 
 <style id="diagnostics-footer-link-style">
 .diagnosticsFooterLink{
@@ -23,14 +25,7 @@
 </head>
 <body>
 <div class="shell">
-<header class="topbar">
-  <div class="brand">
-    <div class="brandMark">✦</div>
-    <div class="brandText"><strong>SKYHUNT</strong><small>LIVE AIRCRAFT DISCOVERY</small></div>
-    <span class="v2pill">v1.2</span>
-  </div>
-
-  <div class="authChrome">
+<header class="topbar"><div class="brand"><img class="brandMark" src="brand-mark.svg" alt=""><div class="brandText"><strong>SKYHUNT</strong><small>AIRCRAFT DISCOVERY</small></div></div><nav class="bottomNav" aria-label="Main navigation"><button type="button" data-view="spin" class="active"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Home</span></button><button type="button" data-view="world"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/></svg><span>Radar</span></button><button type="button" data-view="nearby"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13Z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Nearby</span></button><button type="button" data-view="news"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 9h10M7 13h4m3 0h3m-10 4h10"/></svg><span>News</span></button><button type="button" data-view="collection"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M8 2h9M8 10h8m-8 4h6"/></svg><span>Collection</span></button><button type="button" id="labsNavBtn"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2l-6-9V3M7 16h10"/></svg><span>Labs</span></button></nav><div class="authChrome">
     <button type="button" class="authLoginBtn" id="authLoginBtn">Sign in</button>
     <div class="authUserChip" id="authUserChip" style="display:none">
       <span class="authUserEmail" id="authUserEmail"></span>
@@ -40,37 +35,15 @@
 </header>
 
 <section class="view activeView" id="homeView">
-  <div class="heroV2">
-    <div class="heroGrid">
-      <div>
-        <div class="eyebrow"><span class="livePulse"></span> REAL AIRCRAFT · LIVE NOW</div>
-        <h1>Your live sky.<br><span class="gradient">Start here.</span></h1>
-        <p>Start from Home, then explore live radar, nearby aircraft, your collection and SKYHUNT Labs.</p>
-        <div class="heroMeta">
-          <span class="metaChip">NO ACCOUNT REQUIRED</span>
-          <span class="metaChip">AVIATIONSTACK</span>
-          <span class="metaChip">FLIGHT POSITIONS</span>
-          <span class="releaseReadyBadge">LIVE AIRCRAFT DISCOVERY</span>
-        </div>
-      </div>
-
-      <div class="heroRadar">
-        <span class="centreDot"></span>
-        <span class="blip a">✈</span><span class="blip b">✈</span><span class="blip c">✈</span><span class="blip d">✈</span>
-        <div class="heroRadarLabel">SKYHUNT RADAR · ACTIVE</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modeGrid">
+  <div class="heroV2"><div class="heroGrid"><div class="heroCopy"><div class="eyebrow"><span class="livePulse"></span> AIRCRAFT DISCOVERY</div><h1>Explore the<br><span class="gradient">living sky.</span></h1><p>Discover flights, explore the radar and build your own aircraft collection.</p><a class="heroCta" href="#spinBtn"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2 8 8 5v2l-8-3-.5 5 3 2v1L12 21l-4.5 1v-1l3-2L10 14l-8 3v-2l8-5z"/></svg> Start discovering <svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div><div class="heroRadar" role="img" aria-label="Illustrated globe with a flight path"></div></div></div><div class="exploreHeading"><div><span class="sectionKicker">EXPLORE</span><h2>Choose your view</h2></div><span class="exploreNote">Your aircraft discovery toolkit</span></div><div class="modeGrid">
     <button class="mode primary" id="heroSpinMode">
-      <div class="modeIcon">✦</div><h3>Discover</h3><p>Start with a random real aircraft somewhere on Earth.</p><span class="go">→</span>
+      <div class="modeIcon"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2 8 8 5v2l-8-3-.5 5 3 2v1L12 21l-4.5 1v-1l3-2L10 14l-8 3v-2l8-5z"/></svg></div><h3>Discover</h3><p>Start with a random real aircraft somewhere on Earth.</p><span class="go">→</span>
     </button>
     <button class="mode" id="heroWorldBtn">
-      <div class="modeIcon">◎</div><h3>Global Radar</h3><p>Explore live aircraft across sampled aviation hotspots.</p><span class="go">→</span>
+      <div class="modeIcon"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/></svg></div><h3>Global Radar</h3><p>Explore live aircraft across sampled aviation hotspots.</p><span class="go">→</span>
     </button>
     <button class="mode" id="heroNearbyBtn">
-      <div class="modeIcon">⌖</div><h3>Nearby</h3><p>See real aircraft flying around your current location.</p><span class="go">→</span>
+      <div class="modeIcon"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13Z"/><circle cx="12" cy="9" r="2.5"/></svg></div><h3>Nearby</h3><p>See real aircraft flying around your current location.</p><span class="go">→</span>
     </button>
   </div>
 
@@ -319,7 +292,7 @@
 <section class="view" id="passportView">
   <div class="sectionHead"><div><h2>Flight ID</h2><p>Your SKYHUNT profile.</p></div></div>
   <article class="passport">
-    <div class="passportLogo">✦</div>
+    <div class="passportLogo"><img src="brand-mark.svg" alt=""></div>
     <div class="passportLevel" id="passportLevel">LEVEL 1</div>
     <h2 id="passportTitle">Passenger</h2>
     <div class="passportStats"><div><b id="passportCaptures">0</b><span>CAPTURES</span></div><div><b id="passportTypes">0</b><span>TYPES</span></div><div><b id="passportRare">0</b><span>RARE+</span></div></div>
@@ -341,12 +314,12 @@
 </footer>
 </div>
 
-<nav class="bottomNav" style="grid-template-columns:repeat(6,1fr)"><button class="active" data-view="spin"><i>⌂</i>Home</button><button data-view="world"><i>◎</i>Radar</button><button data-view="nearby"><i>⌖</i>Nearby</button><button data-view="news"><i>▤</i>News</button><button data-view="collection"><i>▱</i>Collection</button><button id="labsNavBtn"><i>◈</i>Labs</button></nav>
+
 
 
 <div class="firstRunGate" id="firstRunGate" aria-hidden="true">
   <div class="firstRunCard">
-    <div class="firstRunMark">✦</div>
+    <div class="firstRunMark"><img src="brand-mark.svg" alt=""></div>
     <div class="releaseReadyBadge">SKYHUNT v1.2 · LIVE AIRCRAFT DISCOVERY</div>
     <h2>Welcome to SKYHUNT.</h2>
     <p>Explore live aircraft using public and third-party aviation data. A few important things before you continue.</p>
