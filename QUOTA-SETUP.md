@@ -1,13 +1,25 @@
-# Aviationstack free quota (per Supabase account)
+# Free scans (per Supabase account)
 
-Each signed-in account gets **6 free Aviationstack network calls**.
-The count is stored on `public.profiles.aviationstack_calls` (not localStorage).
+Each signed-in account gets **6 free scans**.
+
+A **scan** is one successful network load of live flight data. It is shared across:
+
+- Discover / Start Hunt
+- Global Radar
+- Nearby
+- Sky Lens
+- AI Finder
+- Live follow refresh (when it needs a new network fetch)
+
+Cached data (about 2 minutes) does **not** use another scan.
+
+The counter is stored on `public.profiles.aviationstack_calls`.
 
 ## Setup
 
-1. Ensure you already ran `SUPABASE-PROFILES.sql`.
-2. Run `SUPABASE-API-QUOTA.sql` in **SQL Editor**.
-3. Deploy the website files from this package.
+1. Run `SUPABASE-PROFILES.sql` (if you have not already).
+2. Run `SUPABASE-API-QUOTA.sql`.
+3. Deploy the website files.
 
 ## Check usage
 

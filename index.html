@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="theme.css?v=daylight-3">
-<link rel="stylesheet" href="polish.css?v=1">
 <link rel="icon" type="image/svg+xml" href="brand-mark.svg">
 
 <style id="diagnostics-footer-link-style">
@@ -551,14 +550,14 @@
   <div class="apiLimitModal" role="dialog" aria-modal="true" aria-labelledby="apiLimitTitle">
     <button type="button" class="authClose" id="apiLimitClose" aria-label="Close">×</button>
     <div class="apiLimitIcon">📡</div>
-    <h2 id="apiLimitTitle" class="authTitle">Free tracking limit reached</h2>
+    <h2 id="apiLimitTitle" class="authTitle">Free scans used up</h2>
     <p class="authSub">
-      You have used all <strong>6 free Aviationstack requests</strong> included with your account.
-      Live radar refreshes and individual flight tracking are paused so the shared data allowance is not overused.
+      You have used all <strong>6 free scans</strong> on this account.
+      That covers Discover, Global Radar, Nearby, Sky Lens, AI Finder and live tracking.
     </p>
     <p class="apiLimitDetail">
-      Cached aircraft already on screen may still appear, but new live data cannot be loaded until the free allowance resets
-      or a higher plan is added later.
+      Aircraft already on screen may still appear from cache, but new live scans are locked on the free plan.
+      Sign in with another account or wait for a plan upgrade if more scans are needed.
     </p>
     <button type="button" class="authPrimaryBtn" id="apiLimitOk">Got it</button>
   </div>
@@ -626,7 +625,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="aircraft-api.js?v=quota-supabase-1"></script>
+<script src="aircraft-api.js?v=scans-2"></script>
 <script src="core.js?v=aviationstack-1"></script>
 <script src="nearby.js?v=aviationstack-1"></script>
 <script src="skylens.js?v=aviationstack-1"></script>
