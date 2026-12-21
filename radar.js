@@ -1,5 +1,5 @@
 /* SKYHUNT — resilient embedded live radar */
-const worldView=$("#worldView"), homeView=$("#homeView"), nearbyView=$("#nearbyView"), collectionView=$("#collectionView"), passportView=$("#passportView");
+const worldView=$("#worldView"), homeView=$("#homeView"), nearbyView=$("#nearbyView"), collectionView=$("#collectionView"), passportView=$("#passportView"), newsView=$("#newsView");
 const bottomBtns=[...document.querySelectorAll(".bottomNav button[data-view]")];
 const worldStatus=$("#worldStatus"), worldCount=$("#worldCount");
 const worldRadarFrame=$("#worldRadarFrame");
@@ -9,11 +9,12 @@ let selectedWorldAircraft=null;
 
 function showV2View(name){
   if(name!=="spin")pauseTracking();
-  [homeView,worldView,nearbyView,collectionView,passportView].forEach(view=>view&&view.classList.remove("activeView"));
-  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView}[name]||homeView;
+  [homeView,worldView,nearbyView,collectionView,passportView,newsView].forEach(view=>view&&view.classList.remove("activeView"));
+  const target={spin:homeView,world:worldView,nearby:nearbyView,collection:collectionView,passport:passportView,news:newsView}[name]||homeView;
   target.classList.add("activeView");
   bottomBtns.forEach(button=>button.classList.toggle("active",button.dataset.view===name));
   if(name==="world")initWorldMap();
+  if(name==="news")window.SKYHUNT_NEWS?.activate();
   if(name==="nearby")initNearbyMap();
   if(name==="hangar")renderHangarV2();
   if(name==="passport")renderPassport();
@@ -122,3 +123,6 @@ function renderPassport(){
 }
 
 // Upgrade old navigation targets into v2 views.
+
+$("#heroDiscoverBtn")?.addEventListener("click",findRealAircraft);
+$("#heroCollectionBtn")?.addEventListener("click",()=>showV2View("collection"));

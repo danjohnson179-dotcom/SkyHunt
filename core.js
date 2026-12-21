@@ -67,6 +67,8 @@ async function findRealAircraft(){
  result.style.display="none";
  resetTrackingMap();
  spinBtn.disabled=true;spinAgain.disabled=true;spinBtn.classList.add("loading");
+ const heroDiscoverBtn=$("#heroDiscoverBtn");
+ if(heroDiscoverBtn)heroDiscoverBtn.disabled=true;
 
  const technicalErrors=[];
  try{
@@ -104,8 +106,10 @@ async function findRealAircraft(){
  }catch(e){
    showError("Couldn’t load a detailed aircraft: "+friendlyLocalError(e)+" Try again later or check the Aviationstack setup.");
    scan.textContent="Flight data unavailable";
+   errorBox.scrollIntoView({behavior:"smooth",block:"center"});
  }finally{
    spinBtn.disabled=false;spinAgain.disabled=false;spinBtn.classList.remove("loading");
+   if(heroDiscoverBtn)heroDiscoverBtn.disabled=false;
  }
 }
 
