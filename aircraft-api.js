@@ -283,22 +283,187 @@
     return (error && error.message) || "Aviationstack could not be reached.";
   }
 
+  /**
+   * Redeem a one-time code managed in Supabase (public.redeem_codes).
+   * On success, reduces aviationstack_calls (min 0), granting more free scans.
+   * Returns { ok, credits, message, ... } or throws on network/auth issues.
+   */
+  async function redeemCode(code) {
+    const sb = getSupabase();
+    const user = getUser();
+    if (!sb || !user) {
+      const err = new Error("Sign in to redeem a code.");
+      err.code = "AUTH_REQUIRED";
+      throw err;
+    }
+    const trimmed = String(code || "").trim();
+    if (!trimmed) {
+      return { ok: false, error: "empty_code", message: "Enter a redeem code." };
+    }
+    const { data, error } = await sb.rpc("redeem_code", { p_code: trimmed });
+    if (error) {
+      console.warn("[SKYHUNT Redeem] RPC failed:", error.message);
+      return {
+        ok: false,
+        error: "rpc_error",
+        message: error.message || "Could not redeem code. Try again."
+      };
+    }
+    // data is jsonb from the function
+    if (data && typeof data === "object") {
+      return data;
+    }
+    return { ok: false, error: "unknown", message: "Unexpected response from server." };
+  }
+
+  function showRedeemModal() {
+    hideLimitNotice();
+    const backdrop = document.getElementById("redeemBackdrop");
+    if (!backdrop) return;
+    const input = document.getElementById("redeemCodeInput");
+    const errEl = document.getElementById("redeemError");
+    const okEl = document.getElementById("redeemSuccess");
+    if (input) input.value = "";
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.remove("show");
+    }
+    if (okEl) {
+      okEl.textContent = "";
+      okEl.classList.remove("show");
+    }
+    backdrop.classList.add("show");
+    backdrop.setAttribute("aria-hidden", "false");
+    if (input) setTimeout(function () { input.focus(); }, 50);
+  }
+
+  function hideRedeemModal() {
+    const backdrop = document.getElementById("redeemBackdrop");
+    if (backdrop) {
+      backdrop.classList.remove("show");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+  }
+
   function wireLimitModal() {
     const backdrop = document.getElementById("apiLimitBackdrop");
     const closeBtn = document.getElementById("apiLimitClose");
     const okBtn = document.getElementById("apiLimitOk");
+    const redeemOpenBtn = document.getElementById("apiLimitRedeemBtn");
     if (closeBtn) closeBtn.addEventListener("click", hideLimitNotice);
     if (okBtn) okBtn.addEventListener("click", hideLimitNotice);
+    if (redeemOpenBtn) {
+      redeemOpenBtn.addEventListener("click", function () {
+        showRedeemModal();
+      });
+    }
     if (backdrop) {
       backdrop.addEventListener("click", function (e) {
         if (e.target === backdrop) hideLimitNotice();
       });
     }
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", wireLimitModal);
-  } else {
+
+  function wireRedeemModal() {
+    const backdrop = document.getElementById("redeemBackdrop");
+    const closeBtn = document.getElementById("redeemClose");
+    const form = document.getElementById("redeemForm");
+    const input = document.getElementById("redeemCodeInput");
+    const errEl = document.getElementById("redeemError");
+    const okEl = document.getElementById("redeemSuccess");
+    const submitBtn = document.getElementById("redeemSubmitBtn");
+
+    function setError(msg) {
+      if (okEl) {
+        okEl.textContent = "";
+        okEl.classList.remove("show");
+      }
+      if (errEl) {
+        errEl.textContent = msg || "";
+        if (msg) errEl.classList.add("show");
+        else errEl.classList.remove("show");
+      }
+    }
+    function setSuccess(msg) {
+      if (errEl) {
+        errEl.textContent = "";
+        errEl.classList.remove("show");
+      }
+      if (okEl) {
+        okEl.textContent = msg || "";
+        if (msg) okEl.classList.add("show");
+        else okEl.classList.remove("show");
+      }
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", hideRedeemModal);
+    if (backdrop) {
+      backdrop.addEventListener("click", function (e) {
+        if (e.target === backdrop) hideRedeemModal();
+      });
+    }
+    if (form) {
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const code = input ? input.value : "";
+        setError("");
+        setSuccess("");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Redeeming…";
+        }
+        try {
+          const user = getUser();
+          if (!user) {
+            hideRedeemModal();
+            if (window.SKYHUNT_AUTH && typeof window.SKYHUNT_AUTH.requireAuth === "function") {
+              window.SKYHUNT_AUTH.requireAuth("redeem a code");
+            }
+            return;
+          }
+          const result = await redeemCode(code);
+          if (result && result.ok) {
+            setSuccess(result.message || ("+" + (result.credits || 6) + " scans added."));
+            if (input) input.value = "";
+            // Soft refresh of limit UI state is automatic on next scan
+          } else {
+            setError((result && result.message) || "Could not redeem this code.");
+          }
+        } catch (err) {
+          if (err && err.code === "AUTH_REQUIRED") {
+            hideRedeemModal();
+            if (window.SKYHUNT_AUTH && typeof window.SKYHUNT_AUTH.requireAuth === "function") {
+              window.SKYHUNT_AUTH.requireAuth("redeem a code");
+            }
+            return;
+          }
+          setError((err && err.message) || "Something went wrong. Try again.");
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Redeem";
+          }
+        }
+      });
+    }
+
+    // Optional entry points elsewhere in the UI
+    document.querySelectorAll("[data-open-redeem]").forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        e.preventDefault();
+        showRedeemModal();
+      });
+    });
+  }
+
+  function wireAllModals() {
     wireLimitModal();
+    wireRedeemModal();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireAllModals);
+  } else {
+    wireAllModals();
   }
 
   window.SKYHUNT_AIRCRAFT_API = {
@@ -314,6 +479,9 @@
     isQuotaExhausted: isQuotaExhausted,
     FREE_CALL_LIMIT: FREE_SCAN_LIMIT,
     FREE_SCAN_LIMIT: FREE_SCAN_LIMIT,
-    showLimitNotice: showLimitNotice
+    showLimitNotice: showLimitNotice,
+    redeemCode: redeemCode,
+    showRedeemModal: showRedeemModal,
+    hideRedeemModal: hideRedeemModal
   };
 })();

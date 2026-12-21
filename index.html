@@ -366,6 +366,13 @@
     <div class="passportBar"><div class="passportFill" id="passportProgress"></div></div>
     <div class="passportNext" id="passportNext">5 captures to next level</div>
   </article>
+  <div class="redeemTabCard">
+    <div class="redeemTabCopy">
+      <strong>Redeem</strong>
+      <span>Enter a code for extra free scans.</span>
+    </div>
+    <button type="button" class="redeemTabBtn" data-open-redeem>Redeem code</button>
+  </div>
 </section>
 
 <footer>
@@ -571,6 +578,24 @@
       Sign in with another account or wait for a plan upgrade if more scans are needed.
     </p>
     <button type="button" class="authPrimaryBtn" id="apiLimitOk">Got it</button>
+    <button type="button" class="authSecondaryBtn" id="apiLimitRedeemBtn">Have a redeem code?</button>
+  </div>
+</div>
+
+<!-- Redeem code modal -->
+<div class="modalBackdrop redeemBackdrop" id="redeemBackdrop" aria-hidden="true">
+  <div class="apiLimitModal redeemModal" role="dialog" aria-modal="true" aria-labelledby="redeemTitle">
+    <button type="button" class="authClose" id="redeemClose" aria-label="Close">×</button>
+    <div class="apiLimitIcon">✦</div>
+    <h2 id="redeemTitle" class="authTitle">Redeem code</h2>
+    <p class="authSub">Enter a code to add extra free scans to this account.</p>
+    <div class="authError" id="redeemError"></div>
+    <div class="authSuccess" id="redeemSuccess"></div>
+    <form id="redeemForm" class="redeemForm">
+      <label class="authLabel" for="redeemCodeInput">Code</label>
+      <input class="authInput" type="text" id="redeemCodeInput" name="code" autocomplete="off" placeholder="Enter code" maxlength="64" required>
+      <button type="submit" class="authPrimaryBtn" id="redeemSubmitBtn">Redeem</button>
+    </form>
   </div>
 </div>
 
@@ -636,7 +661,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="aircraft-api.js?v=scans-2"></script>
+<script src="aircraft-api.js?v=redeem-1"></script>
 <script src="core.js?v=aviationstack-1"></script>
 <script src="nearby.js?v=empty-msg-1"></script>
 <script src="skylens.js?v=aviationstack-1"></script>

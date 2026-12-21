@@ -19,7 +19,8 @@ The counter is stored on `public.profiles.aviationstack_calls`.
 
 1. Run `SUPABASE-PROFILES.sql` (if you have not already).
 2. Run `SUPABASE-API-QUOTA.sql`.
-3. Deploy the website files.
+3. Optional: run `SUPABASE-REDEEM-CODES.sql` for one-time redeem codes (see `REDEEM-SETUP.md`).
+4. Deploy the website files.
 
 ## Check usage
 
