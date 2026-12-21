@@ -1,22 +1,31 @@
 // Aviationstack flight data for the SKYHUNT maps and cards.
+// Supports both classic host (api.aviationstack.com) and APILayer gateway (api.apilayer.net).
 let snapshot = null, expires = 0, pending = null;
 const TTL = 120000;
 
+const HOSTS = [
+  "https://api.apilayer.net/aviationstack/v1/flights",
+  "https://api.aviationstack.com/v1/flights",
+  "http://api.aviationstack.com/v1/flights"
+];
+
 function aviationErrorMessage(body, status) {
   const err = body && body.error;
-  if (!err) return status === 429
-    ? "Aviationstack request allowance reached."
-    : "Aviationstack could not return flight data. Check your key and plan.";
+  if (!err) {
+    return status === 429
+      ? "Aviationstack monthly request limit reached."
+      : "Aviationstack could not return flight data. Check your key and plan.";
+  }
   const code = err.code || err.type || "";
   const msg = err.info || err.message || "";
   if (code === "usage_limit_reached" || status === 429) {
     return "Aviationstack monthly request limit reached.";
   }
-  if (code === "invalid_access_key" || code === "missing_access_key") {
-    return "Aviationstack API key is missing or invalid. Check AVIATIONSTACK_API_KEY on Vercel.";
+  if (code === "invalid_access_key" || code === "missing_access_key" || code === 101) {
+    return "Aviationstack API key is missing or invalid for this host. Check AVIATIONSTACK_API_KEY on Vercel.";
   }
   if (code === "https_access_restricted") {
-    return "Aviationstack free plan blocked HTTPS. SKYHUNT will retry over HTTP.";
+    return "Aviationstack free plan blocked HTTPS on this host.";
   }
   if (code === "function_access_restricted") {
     return "This Aviationstack endpoint is not available on your plan.";
@@ -29,76 +38,74 @@ function aviationErrorMessage(body, status) {
     : `Aviationstack error (${code || status || "unknown"}).`;
 }
 
-async function fetchFlightsPage(key, page, useHttps) {
-  const base = useHttps
-    ? "https://api.aviationstack.com/v1/flights"
-    : "http://api.aviationstack.com/v1/flights";
-  const url = new URL(base);
+async function fetchPage(baseUrl, key, page) {
+  const url = new URL(baseUrl);
   url.searchParams.set("access_key", key);
   url.searchParams.set("flight_status", "active");
   url.searchParams.set("limit", "100");
   url.searchParams.set("offset", String(page * 100));
-  const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const response = await fetch(url.toString(), {
+    signal: AbortSignal.timeout(20000),
+    headers: { Accept: "application/json" }
+  });
   let body = null;
   try {
     body = await response.json();
   } catch (_) {
     body = null;
   }
-  return { response, body };
+  return { response, body, baseUrl };
+}
+
+function isInvalidKey(body, status) {
+  const code = body?.error?.code ?? body?.error?.type;
+  return (
+    code === "invalid_access_key" ||
+    code === "missing_access_key" ||
+    code === 101 ||
+    status === 401
+  );
+}
+
+async function fetchWithHostFallback(key, page) {
+  let last = null;
+  for (const host of HOSTS) {
+    try {
+      const result = await fetchPage(host, key, page);
+      last = result;
+      if (result.body?.error || !result.response.ok) {
+        // Try next host on key/auth/HTTPS issues
+        if (
+          isInvalidKey(result.body, result.response.status) ||
+          result.body?.error?.code === "https_access_restricted"
+        ) {
+          continue;
+        }
+        // Other errors: stop (real API problem)
+        return result;
+      }
+      return result;
+    } catch (e) {
+      last = { response: { ok: false, status: 0 }, body: { error: { message: e.message } }, baseUrl: host };
+    }
+  }
+  return last;
 }
 
 async function getFlights(key) {
   if (snapshot && Date.now() < expires) return snapshot;
   if (pending) return pending;
   pending = (async () => {
-    const rows = [];
-    // Free plans sometimes restrict HTTPS — try HTTPS first, then HTTP.
-    let useHttps = true;
-    let httpsRestricted = false;
-
-    // Bound pages to reduce free-plan usage (1 page = 1 Aviationstack request).
-    const maxPages = 1;
-
-    for (let page = 0; page < maxPages; page++) {
-      let { response, body } = await fetchFlightsPage(key, page, useHttps);
-
-      // Retry once over HTTP if free plan blocks HTTPS
-      if (
-        body?.error?.code === "https_access_restricted" ||
-        (response.status === 403 && String(body?.error?.type || "").includes("https"))
-      ) {
-        httpsRestricted = true;
-        useHttps = false;
-        ({ response, body } = await fetchFlightsPage(key, page, false));
-      }
-
-      if (!response.ok || body?.error) {
-        throw new Error(aviationErrorMessage(body, response.status));
-      }
-
-      const data = Array.isArray(body.data) ? body.data : [];
-      rows.push(...data.map(normalize).filter(Boolean));
-      if (
-        data.length < 100 ||
-        (body.pagination && (page + 1) * 100 >= body.pagination.total)
-      ) {
-        break;
-      }
+    // 1 page only to conserve free-plan quota
+    const { response, body, baseUrl } = await fetchWithHostFallback(key, 0);
+    if (!response?.ok || body?.error) {
+      throw new Error(aviationErrorMessage(body, response?.status));
     }
-
-    if (!rows.length) {
-      // Successful API response but no live positions in the sample
-      snapshot = [];
-      expires = Date.now() + TTL;
-      return snapshot;
-    }
-
+    const data = Array.isArray(body.data) ? body.data : [];
+    const rows = data.map(normalize).filter(Boolean);
     snapshot = rows;
     expires = Date.now() + TTL;
-    if (httpsRestricted) {
-      console.warn("[SKYHUNT] Aviationstack HTTPS restricted; using HTTP for this deployment.");
-    }
+    console.log("[SKYHUNT] Aviationstack host used:", baseUrl, "positioned:", rows.length);
     return rows;
   })();
   try {
@@ -116,15 +123,15 @@ function number(value) {
 
 function normalize(row) {
   const live = row.live;
-  const lat = number(live?.latitude),
-    lon = number(live?.longitude);
+  const lat = number(live?.latitude);
+  const lon = number(live?.longitude);
   if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return null;
   }
-  const a = row.aircraft || {},
-    f = row.flight || {};
-  const altitude = number(live.altitude),
-    speed = number(live.speed_horizontal);
+  const a = row.aircraft || {};
+  const f = row.flight || {};
+  const altitude = number(live.altitude);
+  const speed = number(live.speed_horizontal);
   const dep = row.departure?.iata || row.departure?.icao;
   const arr = row.arrival?.iata || row.arrival?.icao;
   return {
@@ -153,7 +160,8 @@ export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  if (!process.env.AVIATIONSTACK_API_KEY) {
+  const key = process.env.AVIATIONSTACK_API_KEY;
+  if (!key) {
     return res.status(503).json({
       ok: false,
       error: "Aviationstack API key is not configured on Vercel (AVIATIONSTACK_API_KEY)."
@@ -165,50 +173,53 @@ export default async function handler(req, res) {
       : req.query?.flight_iata
         ? "flight_iata"
         : null;
+
     if (field) {
       const value = req.query[field];
       if (typeof value !== "string" || !/^[A-Za-z0-9]{2,10}$/.test(value)) {
         return res.status(400).json({ ok: false, error: "Invalid flight identifier." });
       }
-      let useHttps = true;
-      let url = new URL("https://api.aviationstack.com/v1/flights");
-      url.searchParams.set("access_key", process.env.AVIATIONSTACK_API_KEY);
-      url.searchParams.set(field, value);
-      url.searchParams.set("flight_status", "active");
-      let response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-      let body = await response.json().catch(() => null);
-      if (body?.error?.code === "https_access_restricted") {
-        useHttps = false;
-        url = new URL("http://api.aviationstack.com/v1/flights");
-        url.searchParams.set("access_key", process.env.AVIATIONSTACK_API_KEY);
+      let last = null;
+      for (const base of HOSTS) {
+        const url = new URL(base);
+        url.searchParams.set("access_key", key);
         url.searchParams.set(field, value);
         url.searchParams.set("flight_status", "active");
-        response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-        body = await response.json().catch(() => null);
+        const response = await fetch(url.toString(), {
+          signal: AbortSignal.timeout(15000),
+          headers: { Accept: "application/json" }
+        });
+        const body = await response.json().catch(() => null);
+        last = { response, body, base };
+        if (response.ok && !body?.error) {
+          res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=60");
+          return res.status(200).json({
+            ok: true,
+            source: "Aviationstack",
+            host: base,
+            aircraft: (Array.isArray(body.data) ? body.data : []).map(normalize).filter(Boolean)
+          });
+        }
+        if (!isInvalidKey(body, response.status) && body?.error?.code !== "https_access_restricted") {
+          break;
+        }
       }
-      if (!response.ok || body?.error) {
-        throw new Error(aviationErrorMessage(body, response.status));
-      }
-      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=60");
-      return res.status(200).json({
-        ok: true,
-        source: "Aviationstack",
-        aircraft: (Array.isArray(body.data) ? body.data : []).map(normalize).filter(Boolean),
-        transport: useHttps ? "https" : "http"
-      });
+      throw new Error(aviationErrorMessage(last?.body, last?.response?.status));
     }
 
-    const aircraft = await getFlights(process.env.AVIATIONSTACK_API_KEY);
+    const aircraft = await getFlights(key);
     res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=60");
     return res.status(200).json({
       ok: true,
       source: "Aviationstack",
       aircraft,
-      updated: new Date().toISOString(),
-      positioned: aircraft.length
+      positioned: aircraft.length,
+      updated: new Date().toISOString()
     });
   } catch (error) {
-    const message = error?.message || "Aviationstack request failed. Try again later.";
-    return res.status(502).json({ ok: false, error: message });
+    return res.status(502).json({
+      ok: false,
+      error: error?.message || "Aviationstack request failed. Try again later."
+    });
   }
 }
