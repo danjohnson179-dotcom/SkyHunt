@@ -1,0 +1,115 @@
+/* SKYHUNT daylight — shared page and landing presentation */
+:root{
+  --day-ink:#183139;--day-muted:#53696c;--day-teal:#176e65;
+  --day-line:rgba(35,76,77,.16);--day-paper:#fffdf7;
+}
+body{color:var(--day-ink)}
+.shell{max-width:1320px}
+.landingGate{
+  padding:clamp(20px,4vw,64px)!important;
+  align-items:flex-start!important;
+  background:radial-gradient(ellipse at 82% 20%,#cce6df,transparent 43%),
+    url("flight-contours.svg") center/cover,
+    linear-gradient(145deg,#faf7ec,#e7f1e8)!important;
+}
+.landingInner{
+  width:min(1240px,100%)!important;margin:auto!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"brand brand" "hero chart" "cta chart" "features features";
+  gap:0 clamp(20px,4vw,64px)!important;
+  align-items:center;
+}
+.landingBrand{grid-area:brand;padding-bottom:clamp(22px,4vw,54px)}
+.landingBrand strong{color:var(--day-ink)!important;letter-spacing:.045em}
+.landingBrand small{color:var(--day-muted)!important}
+.landingMark{box-shadow:0 8px 24px #18313920!important}
+.landingHero{grid-area:hero;align-self:end}
+.landingHero .landingEyebrow{color:var(--day-teal)!important;letter-spacing:.16em}
+.landingHero h1{
+  font:400 clamp(48px,6.8vw,100px)/1.01 Georgia,"Times New Roman",serif!important;
+  letter-spacing:-.055em!important;color:var(--day-ink)!important;
+}
+.landingHero h1 .gradient{
+  background:none!important;color:var(--day-teal)!important;
+  -webkit-text-fill-color:var(--day-teal)!important;
+}
+.landingLead{color:var(--day-muted)!important;font-size:clamp(16px,1.5vw,20px)!important;max-width:39ch!important}
+.landingInner::before{
+  content:"";grid-area:chart;align-self:stretch;min-height:clamp(260px,34vw,460px);
+  background:url("sky-chart.svg") center/contain no-repeat;
+}
+.landingCtaBlock{
+  grid-area:cta;align-self:start;padding:24px 0 0!important;
+  background:none!important;border:0!important;box-shadow:none!important;
+}
+.landingPlease{color:var(--day-ink)!important;font-size:15px!important}
+.landingPrimary,.landingSecondary{
+  min-height:46px;padding:0 22px!important;border-radius:24px!important;
+  font-family:inherit!important;font-size:15px!important;font-weight:700!important;
+}
+.landingPrimary{background:var(--day-teal)!important;color:white!important}
+.landingSecondary{background:var(--day-paper)!important;color:var(--day-teal)!important;border:1px solid var(--day-line)!important}
+.landingNote{color:var(--day-muted)!important}
+.landingFeatures{
+  grid-area:features;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0!important;margin-top:clamp(28px,5vw,70px);
+  border-top:1px solid var(--day-line);border-bottom:1px solid var(--day-line);
+}
+.landingFeature{
+  padding:20px!important;border:0!important;border-left:1px solid var(--day-line)!important;
+  border-radius:0!important;background:transparent!important;align-items:center!important;
+}
+.landingFeature:first-child{border-left:0!important;padding-left:0!important}
+.lfIcon{
+  background:#d9ebe0!important;border:1px solid #c1dbcf!important;
+  color:var(--day-teal)!important;border-radius:50%!important;
+}
+.landingFeature strong{color:var(--day-ink)!important;font-size:16px!important}
+.landingFeature div span{color:var(--day-muted)!important;font-size:14px!important}
+
+/* Consistent type, spacing and interaction across app views */
+.sectionHead,.newsHero,.nearbyPageHead{padding-top:clamp(26px,4vw,56px)!important}
+.sectionHead h2,.newsHero h2,.passport h2{
+  font-family:Georgia,"Times New Roman",serif!important;font-weight:400!important;
+  letter-spacing:-.045em!important;
+}
+.sectionHead p,.newsHero p,.nearbyControlCopy p,.worldIntro p{
+  font-size:clamp(15px,1.3vw,18px)!important;line-height:1.55!important;
+}
+.worldIntro,.nearbyControlCard,.collectionToolbar,.newsToolbar{
+  border-radius:22px!important;
+}
+.card,.nearbyAircraftCard,.newsCard,.v2CollectCard{
+  transition:transform .18s ease,box-shadow .18s ease!important;
+}
+.nearbyAircraftCard:hover,.newsCard:hover,.v2CollectCard:hover{
+  transform:translateY(-2px);box-shadow:0 12px 28px #28484518!important;
+}
+.apiLimitModal{
+  background:var(--day-paper)!important;color:var(--day-ink)!important;
+  border:1px solid var(--day-line)!important;border-radius:24px!important;
+}
+.apiLimitModal h2,.apiLimitModal h3{color:var(--day-ink)!important}
+.apiLimitModal p{color:var(--day-muted)!important;line-height:1.55}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--day-teal)!important;outline-offset:3px;
+}
+@media(max-width:760px){
+  .landingInner{
+    grid-template-columns:1fr;grid-template-areas:"brand" "hero" "chart" "cta" "features";
+  }
+  .landingBrand{padding-bottom:22px}
+  .landingInner::before{min-height:180px;max-height:250px;height:44vw}
+  .landingCtaBlock{padding-top:8px!important}
+  .landingFeatures{grid-template-columns:1fr;margin-top:24px}
+  .landingFeature,.landingFeature:first-child{
+    padding:12px 0!important;border:0!important;border-bottom:1px solid var(--day-line)!important;
+  }
+  .landingFeature:last-child{border-bottom:0!important}
+  .landingActions{flex-direction:row!important}
+  .landingPrimary,.landingSecondary{width:auto!important;flex:1}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
